@@ -17,6 +17,25 @@ describe("settings urls", () => {
     expect(getApiUrl("/note")).toBe("https://api.example.test/note")
   })
 
+  it("uses the explicit transcribe URL, else the API's origin", async () => {
+    vi.doMock("@/constants/env", () => ({
+      API_BASE_URL: "https://server.tailnet.ts.net/api",
+      AUTH_BASE_URL: "https://server.tailnet.ts.net/auth",
+      TRANSCRIBE_BASE_URL: "https://transcribe.example.test/",
+    }))
+    let { getTranscribeUrl } = await import("./urls")
+    expect(getTranscribeUrl("/transcribe/1")).toBe("https://transcribe.example.test/transcribe/1")
+
+    vi.resetModules()
+    vi.doMock("@/constants/env", () => ({
+      API_BASE_URL: "https://server.tailnet.ts.net/api",
+      AUTH_BASE_URL: "https://server.tailnet.ts.net/auth",
+      TRANSCRIBE_BASE_URL: undefined,
+    }))
+    ;({ getTranscribeUrl } = await import("./urls"))
+    expect(getTranscribeUrl("/transcribe/1")).toBe("https://server.tailnet.ts.net/transcribe/1")
+  })
+
   it("uses the web origin including its port when no build URLs are configured", async () => {
     vi.doMock("@/constants/env", () => ({ API_BASE_URL: "", AUTH_BASE_URL: undefined }))
     vi.stubGlobal("window", { location: { origin: "https://server.tailnet.ts.net:8443" } })

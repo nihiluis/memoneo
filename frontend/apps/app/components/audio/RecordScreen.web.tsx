@@ -55,7 +55,7 @@ export default function RecordScreen() {
       const queued = { transcribe: { id, status: "QUEUED" as const, text: "" } }
       await updateMetadata(record.filename, queued)
       setRecord({ ...record, metadata: queued })
-      const result = await pollTranscription(id, 120)
+      const result = await pollTranscription(id)
       const metadata = {
         transcribe: { id, status: result.status, text: result.text ?? "" },
       }

@@ -4,6 +4,8 @@ volumes:
   memoneo2_data:
     external: true
     name: memoneo2_data
+  transcribe_data:
+  transcribe_models:
 
 networks:
   net:
@@ -94,4 +96,34 @@ services:
       - DB_PASSWORD=${DATA_DB_PASSWORD}
     ports:
       - "5013:8073"
+    restart: unless-stopped
+
+  transcribe:
+    build:
+      context: ./transcribe
+      dockerfile: ./Dockerfile
+    container_name: transcribe
+    depends_on:
+      - auth
+    networks:
+      - net
+      - traefik
+    volumes:
+      - transcribe_data:/data
+      - transcribe_models:/models
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.memotranscribe.rule=Host(`transcribe.memoneo2.yourdomain.com`)"
+      - "traefik.http.routers.memotranscribe.entrypoints=https"
+      - "traefik.http.routers.memotranscribe.tls=true"
+      - "traefik.docker.network=traefik_net"
+      - "traefik.http.routers.memotranscribe.tls.certresolver=myresolver"
+    environment:
+      - ALLOW_ORIGINS=${API_ALLOW_ORIGINS:-http://localhost:8081|http://localhost:8080|https://web.memoneo2.yourdomain.com}
+      - PORT=8075
+      - AUTH_API_URL=http://auth:8089
+      - AUTH_JWT_ISSUER=${AUTH_JWT_ISSUER}
+      - AUTH_JWT_AUDIENCE=${AUTH_JWT_AUDIENCE}
+    ports:
+      - "5015:8075"
     restart: unless-stopped
