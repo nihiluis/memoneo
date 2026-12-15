@@ -1,5 +1,5 @@
-import { webcrypto } from "crypto"
-export const crypto = webcrypto
+// Same object as node:crypto webcrypto, typed with the global CryptoKey.
+export const crypto = globalThis.crypto
 
 import { v4 as generateUuid } from "uuid"
 

@@ -123,7 +123,7 @@ export default function LoginScreen() {
           {!!auth.error && <ErrorText>{auth.error}</ErrorText>}
         </View>
 
-        <Button size="lg" onPress={handleSubmit(onSubmit)}>
+        <Button size="lg" onPress={() => handleSubmit(onSubmit)()}>
           {!mutation.isPending && <MText>Sign In</MText>}
           {mutation.isPending && <Spinner />}
         </Button>

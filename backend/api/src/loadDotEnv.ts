@@ -10,7 +10,7 @@ export function loadDotEnv(filename = defaultEnvPath): void {
     return
   }
 
-  const result = config({ path: filename })
+  const result = config({ path: filename, quiet: true })
   if (result.error) {
     throw result.error
   }

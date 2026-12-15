@@ -165,7 +165,5 @@ export function useSyncDrawerMutation() {
     [syncMutation]
   )
 
-  const isSyncing = syncMutation.isPending || syncInProgressRef.current
-
-  return { isSyncing, runSyncAction, runSelected: syncMutation.mutateAsync }
+  return { isSyncing: syncMutation.isPending, runSyncAction, runSelected: syncMutation.mutateAsync }
 }

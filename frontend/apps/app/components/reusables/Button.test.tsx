@@ -1,35 +1,35 @@
 import React from "react"
 import { describe, expect, it, vi } from "vitest"
 
-import { testingLibrary } from "../../test/react-native-testing"
+import { getByType, testingLibrary } from "../../test/react-native-testing"
 
 const { MText } = await import("./MText")
 const { Button } = await import("./Button")
 const { fireEvent, render } = testingLibrary
 
 describe("Button", () => {
-  it("renders children and calls onPress", () => {
+  it("renders children and calls onPress", async () => {
     const onPress = vi.fn()
 
-    const result = render(
+    const result = await render(
       <Button onPress={onPress}>
         <MText>Save</MText>
       </Button>
     )
 
-    fireEvent.press(result.getByText("Save"))
+    await fireEvent.press(result.getByText("Save"))
     expect(onPress).toHaveBeenCalledOnce()
   })
 
-  it("disables presses when marked disabled", () => {
+  it("disables presses when marked disabled", async () => {
     const onPress = vi.fn()
 
-    const result = render(
+    const result = await render(
       <Button isDisabled onPress={onPress}>
         <MText>Save</MText>
       </Button>
     )
 
-    expect(result.UNSAFE_getByType("Pressable").props.disabled).toBe(true)
+    expect(getByType(result, "Pressable").props.disabled).toBe(true)
   })
 })

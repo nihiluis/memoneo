@@ -76,10 +76,7 @@ export default function RootLayout() {
             </SetupProvider>
           </QueryClientProvider>
         </KeyboardShell>
-        <StatusBar
-          backgroundColor={themeColors.background}
-          style={themeColors.statusBarStyle}
-        />
+        <StatusBar style={themeColors.statusBarStyle} />
       </ThemeProvider>
     </GestureHandlerRootView>
   )

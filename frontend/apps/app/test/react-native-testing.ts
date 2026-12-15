@@ -40,3 +40,29 @@ vi.doMock("react-native", () => reactNativeMock)
 vi.doMock("lucide-react-native", () => iconMock)
 
 export const testingLibrary = await import("@testing-library/react-native")
+
+type HostQueryable = {
+  container: {
+    queryAll: (
+      predicate: (node: { type: string; props: Record<string, any> }) => boolean
+    ) => { type: string; props: Record<string, any> }[]
+  }
+}
+
+// RNTL 14 removed the UNSAFE_*ByType queries; the react-native mock renders
+// string host types, so match on those instead.
+export function getAllByType(result: HostQueryable, type: string) {
+  const nodes = result.container.queryAll(node => node.type === type)
+  if (nodes.length === 0) {
+    throw new Error(`Unable to find host elements of type ${type}`)
+  }
+  return nodes
+}
+
+export function getByType(result: HostQueryable, type: string) {
+  const nodes = getAllByType(result, type)
+  if (nodes.length > 1) {
+    throw new Error(`Found ${nodes.length} host elements of type ${type}`)
+  }
+  return nodes[0]
+}

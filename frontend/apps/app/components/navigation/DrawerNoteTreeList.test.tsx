@@ -28,28 +28,28 @@ const { selectedNoteIdAtom, drawerExpandedFolderIdsAtom } = await import("@/lib/
 const { render, fireEvent } = testingLibrary
 
 describe("DrawerNoteTreeList selection", () => {
-  it("allows collapsing ancestors of the selected note", () => {
+  it("allows collapsing ancestors of the selected note", async () => {
     segments = ["(tabs)"]
     const store = createStore()
-    const result = render(<Provider store={store}><DrawerNoteTreeList onOpenNoteOptions={vi.fn()} /></Provider>)
+    const result = await render(<Provider store={store}><DrawerNoteTreeList onOpenNoteOptions={vi.fn()} /></Provider>)
     expect(store.get(drawerExpandedFolderIdsAtom).has("Diary/2024")).toBe(true)
-    fireEvent.press(result.getAllByLabelText("Collapse folder")[1])
+    await fireEvent.press(result.getAllByLabelText("Collapse folder")[1])
     expect(store.get(drawerExpandedFolderIdsAtom).has("Diary/2024")).toBe(false)
-    fireEvent.press(result.getByLabelText("Collapse folder"))
+    await fireEvent.press(result.getByLabelText("Collapse folder"))
     expect(store.get(drawerExpandedFolderIdsAtom).has("Diary")).toBe(false)
   })
-  it("highlights the last-opened note only on the notes view", () => {
+  it("highlights the last-opened note only on the notes view", async () => {
     segments = ["(tabs)"]
     const store = createStore()
-    const result = render(<Provider store={store}><DrawerNoteTreeList onOpenNoteOptions={vi.fn()} /></Provider>)
+    const result = await render(<Provider store={store}><DrawerNoteTreeList onOpenNoteOptions={vi.fn()} /></Provider>)
     expect(result.getByLabelText("Test").props.accessibilityState.selected).toBe(true)
     for (const screen of ["settings", "backend-settings", "records"]) {
       segments = ["(tabs)", screen]
-      result.rerender(<Provider store={store}><DrawerNoteTreeList onOpenNoteOptions={vi.fn()} /></Provider>)
+      await result.rerender(<Provider store={store}><DrawerNoteTreeList onOpenNoteOptions={vi.fn()} /></Provider>)
       expect(result.getByLabelText("Test").props.accessibilityState.selected).toBe(false)
       expect(store.get(selectedNoteIdAtom)).toBe("note-1")
     }
-    fireEvent.press(result.getByLabelText("Test"))
+    await fireEvent.press(result.getByLabelText("Test"))
     expect(push).toHaveBeenCalledWith("/")
     expect(closeDrawer).toHaveBeenCalled()
   })

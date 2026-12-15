@@ -97,7 +97,7 @@ export async function decryptProtectedKey(
 
 function parseProtectedKey(ctStr: string): {
   envelope?: ProtectedKeyEnvelope
-  ciphertext: Uint8Array
+  ciphertext: Uint8Array<ArrayBuffer>
 } {
   if (!ctStr.startsWith(PROTECTED_KEY_PREFIX)) {
     return { ciphertext: binaryStringToBytes(ctStr) }
@@ -119,7 +119,7 @@ function parseProtectedKey(ctStr: string): {
 
 async function derivePasswordKey(
   password: string,
-  salt: Uint8Array,
+  salt: Uint8Array<ArrayBuffer>,
   iterations: number
 ): Promise<CryptoKey> {
   const baseKey = await crypto.subtle.importKey(
@@ -163,7 +163,7 @@ function bytesToBinaryString(bytes: Uint8Array): string {
     .join("")
 }
 
-function binaryStringToBytes(str: string): Uint8Array {
+function binaryStringToBytes(str: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(Array.from(str).map(ch => ch.charCodeAt(0)))
 }
 
@@ -171,7 +171,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64")
 }
 
-function base64ToBytes(str: string): Uint8Array {
+function base64ToBytes(str: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(Buffer.from(str, "base64"))
 }
 

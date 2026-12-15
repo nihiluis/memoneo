@@ -1,7 +1,7 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio"
 import MView from "../reusables/MView"
 import { Button } from "../reusables/Button"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { PauseCircle, Play } from "@/lib/icons"
 
 export default function AudioPlayer({ uri }: { uri: string }) {
@@ -26,12 +26,15 @@ export default function AudioPlayer({ uri }: { uri: string }) {
     player.pause()
   }
 
-  useEffect(() => {
+  // Reset once the player stops on its own (end of track).
+  const [wasPlayerPlaying, setWasPlayerPlaying] = useState(playerStatus.playing)
+  if (wasPlayerPlaying !== playerStatus.playing) {
+    setWasPlayerPlaying(playerStatus.playing)
     if (playing && !playerStatus.playing) {
       setPlaying(false)
       setPaused(false)
     }
-  }, [playing, playerStatus.playing])
+  }
 
   if (!uri) {
     return null

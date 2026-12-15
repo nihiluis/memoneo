@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { View } from "react-native"
 import { useColorScheme } from "@/hooks/useColorScheme"
 import { isSelectionInBoldMarkdown, toggleBoldMarkdown } from "./boldMarkdown"
@@ -15,9 +15,14 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
   const [bold, setBold] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const { isDarkColorScheme } = useColorScheme()
-  useEffect(() => {
+  // Only rehydrate when switching notes. Saving updates defaultBody for the
+  // same note, and resetting then would drop text typed while saving.
+  const [hydratedNoteId, setHydratedNoteId] = useState(noteId)
+  if (hydratedNoteId !== noteId) {
+    setHydratedNoteId(noteId)
     setBody(normalizeNoteBody(defaultBody))
-  }, [defaultBody, noteId])
+    setBold(false)
+  }
   function toggleBold() {
     const field = input.current
     if (!field) return
@@ -47,7 +52,7 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
         }}
         onSelect={event =>
           setBold(
-            isSelectionInBoldMarkdown(body, {
+            isSelectionInBoldMarkdown(event.currentTarget.value, {
               start: event.currentTarget.selectionStart,
               end: event.currentTarget.selectionEnd,
             })

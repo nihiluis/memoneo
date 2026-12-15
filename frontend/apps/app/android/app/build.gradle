@@ -2,16 +2,7 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
-import groovy.json.JsonSlurper
-
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
-def appPackageJson = new JsonSlurper().parse(file("$projectRoot/package.json"))
-def appVersionName = appPackageJson.version as String
-def versionParts = appVersionName.tokenize("-")[0].tokenize(".").collect { it as int }
-while (versionParts.size() < 3) {
-    versionParts.add(0)
-}
-def appVersionCode = (versionParts[0] * 10000) + (versionParts[1] * 100) + versionParts[2]
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -101,8 +92,8 @@ android {
         applicationId 'com.anonymous.memoneo'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode appVersionCode
-        versionName appVersionName
+        versionCode 10002
+        versionName "1.0.2"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -125,7 +116,7 @@ android {
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
             crunchPngs enablePngCrunchInRelease.toBoolean()
         }
@@ -188,5 +179,4 @@ dependencies {
     } else {
         implementation jscFlavor
     }
-
 }

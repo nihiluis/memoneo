@@ -18,10 +18,10 @@
     "openapi:types": "openapi-typescript ./openapi.json -o ./src/openapi-types.ts && openapi-typescript ./auth-openapi.json -o ./src/auth-openapi-types.ts"
   },
   "dependencies": {
-    "openapi-fetch": "^0.14.0"
+    "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
-    "openapi-typescript": "^7.10.1",
-    "typescript": "^5.5.4"
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^6.0.3"
   }
 }

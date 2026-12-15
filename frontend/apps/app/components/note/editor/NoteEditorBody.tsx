@@ -11,10 +11,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  type NativeSyntheticEvent,
   type LayoutChangeEvent,
-  type TextInputScrollEvent,
-  type TextInputSelectionChangeEventData,
+  type ScrollEvent,
+  type TextInputSelectionChangeEvent,
   View,
 } from "react-native"
 import { KeyboardAvoidingView } from "react-native-keyboard-controller"
@@ -63,9 +62,6 @@ function NoteEditorBodyComponent({
   noteId,
   onBodyChange,
 }: NoteEditorBodyProps) {
-  if (__DEV__) {
-    console.log("NoteEditorBody render", JSON.stringify({ defaultBody, noteId }))
-  }
   const normalizedDefaultBody = useMemo(
     () => normalizeNoteBody(defaultBody),
     [defaultBody],
@@ -118,7 +114,7 @@ function NoteEditorBodyComponent({
   )
 
   const handleSelectionChange = useCallback(
-    (event: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => {
+    (event: TextInputSelectionChangeEvent) => {
       const nextSelection = event.nativeEvent.selection
       selectionRef.current = nextSelection
       const nextBoldActive = isSelectionInBoldMarkdown(
@@ -134,7 +130,7 @@ function NoteEditorBodyComponent({
     [],
   )
 
-  const handleScroll = useCallback((event: TextInputScrollEvent) => {
+  const handleScroll = useCallback((event: ScrollEvent) => {
     setScrollY(event.nativeEvent.contentOffset.y)
   }, [])
 

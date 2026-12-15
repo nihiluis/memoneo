@@ -1,7 +1,7 @@
 import React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { testingLibrary } from "../react-native-testing"
+import { getAllByType, testingLibrary } from "../react-native-testing"
 
 const { auth } = vi.hoisted(() => ({
   auth: { isAuthenticated: false, error: "" },
@@ -35,20 +35,20 @@ describe("LoginScreen", () => {
     auth.error = ""
   })
 
-  it("does not pass raw text to a View when there is no auth error", () => {
-    const result = render(<LoginScreen />)
+  it("does not pass raw text to a View when there is no auth error", async () => {
+    const result = await render(<LoginScreen />)
 
     // Inspect props because the renderer can omit empty text nodes from its tree.
-    for (const view of result.UNSAFE_getAllByType("View")) {
+    for (const view of getAllByType(result, "View")) {
       const children = React.Children.toArray(view.props.children)
       expect(children.filter(child => typeof child === "string")).toEqual([])
     }
     expect(result.getByText("Sign In")).toBeTruthy()
   })
 
-  it("renders an auth error inside Text", () => {
+  it("renders an auth error inside Text", async () => {
     auth.error = "Sign in failed."
-    const result = render(<LoginScreen />)
+    const result = await render(<LoginScreen />)
 
     expect(result.getByText("Sign in failed.").type).toBe("Text")
   })
