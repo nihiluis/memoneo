@@ -1,7 +1,7 @@
 import type { Note } from "@memoneo/shared"
 import { memo } from "react"
 import { StyleSheet, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { SafeAreaView } from "@/components/ui/SafeAreaView"
 
 import { DrawerActions } from "./DrawerActions"
 import { DrawerNoteTreeList } from "./DrawerNoteTreeList"

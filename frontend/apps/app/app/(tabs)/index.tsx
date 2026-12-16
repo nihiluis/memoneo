@@ -1,4 +1,4 @@
-import { SafeAreaView } from "react-native-safe-area-context"
+import { SafeAreaView } from "@/components/ui/SafeAreaView"
 
 import { NoteSelector } from "@/components/note/NoteSelector"
 import { NoteReader } from "@/components/note/editor/NoteReader"
