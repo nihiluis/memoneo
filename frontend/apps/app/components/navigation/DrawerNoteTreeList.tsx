@@ -88,7 +88,6 @@ function DrawerNoteTreeListComponent({
 
   const selectNote = useCallback(
     (noteId: string) => {
-      console.log("selectNote", noteId)
       setSelectedNoteId(noteId)
       closeDrawer()
       if (!isFocusedRouteNotesHome(segments)) {
@@ -175,8 +174,6 @@ function DrawerNoteTreeListComponent({
   useEffect(scrollToSelection, [scrollToSelection, drawerOpen])
 
   const isLoading = notesState.isLoading || foldersQuery.isLoading
-
-  console.log("DrawerNoteTreeList render")
 
   return (
     <View style={styles.flex}>

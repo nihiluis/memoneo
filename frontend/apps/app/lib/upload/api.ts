@@ -11,7 +11,6 @@ export async function uploadTranscript(
   recordFileData: RecordFileData,
   transcript: string,
 ) {
-  console.log("Uploading transcript", transcript)
   let encryptedText = ""
   let textIv = ""
   try {
@@ -41,7 +40,6 @@ export async function uploadTranscript(
   }
 
   try {
-    console.log("Uploading note", note)
     const res = await axios.put(
       getApiUrl("/note"),
       note,

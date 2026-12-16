@@ -47,13 +47,6 @@ function areNoteEditorBodyPropsEqual(
   if (defaultBodyEq && noteIdEq && onBodyChangeEq) {
     return true
   }
-  if (__DEV__) {
-    console.log("NoteEditorBody memo: props changed (re-render)", {
-      defaultBody: defaultBodyEq,
-      noteId: noteIdEq,
-      onBodyChange: onBodyChangeEq,
-    })
-  }
   return false
 }
 
@@ -79,17 +72,6 @@ function NoteEditorBodyComponent({
   const [scrollY, setScrollY] = useState(0)
   const [toolbarHeight, setToolbarHeight] = useState(0)
   const boldSegments = useMemo(() => parseBoldMarkdownSegments(body), [body])
-
-  useEffect(() => {
-    if (__DEV__) {
-      console.log("NoteEditorBody mount", noteId)
-    }
-    return () => {
-      if (__DEV__) {
-        console.log("NoteEditorBody unmount", noteId)
-      }
-    }
-  }, [noteId])
 
   useEffect(() => {
     // Saving updates the cached body for this note. Keep the live draft,
