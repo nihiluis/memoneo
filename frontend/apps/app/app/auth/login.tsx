@@ -60,7 +60,6 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (auth.isAuthenticated) {
-      console.log("redirect to home")
       router.replace("/")
     }
   }, [auth.isAuthenticated, router])

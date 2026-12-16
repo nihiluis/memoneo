@@ -40,7 +40,7 @@ export async function uploadTranscript(
   }
 
   try {
-    const res = await axios.put(
+    await axios.put(
       getApiUrl("/note"),
       note,
       {
@@ -50,7 +50,6 @@ export async function uploadTranscript(
         timeout: 5000,
       }
     )
-    console.log("Uploaded transcript", res.data)
   } catch (error) {
     console.error("Failed to upload transcript", error)
     return

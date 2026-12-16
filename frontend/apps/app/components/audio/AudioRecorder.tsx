@@ -45,7 +45,6 @@ function AudioRecorderInner() {
         Alert.alert("Failed to prepare recording. Please try again.")
         return
       }
-      console.log("OK")
     }
     audioRecorder.record()
 

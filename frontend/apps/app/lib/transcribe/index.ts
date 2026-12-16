@@ -38,7 +38,6 @@ export async function queueTranscription(
 ): Promise<string> {
   const response = await uploadRecording(id, fileUri, await requireToken())
 
-  console.log("queueTranscription response", response.data)
   const result = TranscriptionResponseSchema.parse(response.data)
 
   return result.id
@@ -63,7 +62,6 @@ export async function pollTranscription(
   const startTime = Date.now()
 
   while (Date.now() - startTime < timeoutSeconds * 1000) {
-    console.log("polling transcription", id)
     const result = await getTranscription(id)
 
     if (result.status === "COMPLETED" || result.status === "FAILED") {

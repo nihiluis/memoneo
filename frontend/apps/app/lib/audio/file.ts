@@ -37,7 +37,6 @@ export async function updateMetadata(
   const existingMetadata = JSON.parse(await metadataFile.text()) as RecordFileMetadata
 
   const newMetadata: RecordFileMetadata = { ...metadata }
-  console.log("writing newMetadata", newMetadata)
   metadataFile.write(JSON.stringify(newMetadata))
 }
 

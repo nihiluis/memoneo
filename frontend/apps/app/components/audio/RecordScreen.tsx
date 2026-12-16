@@ -53,7 +53,6 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
     }
 
     try {
-      console.log("Sharing audio file", recordFileData.uri)
       await shareAsync(recordFileData.uri, {
         mimeType: "audio/mpeg",
         dialogTitle: "Open audio file",
@@ -104,7 +103,6 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
       try {
         const finalResult = await pollTranscription(id)
 
-        console.log("transcribe finalResult", finalResult)
         await syncMetadata(recordFileData.uri, {
           transcribe: {
             id,

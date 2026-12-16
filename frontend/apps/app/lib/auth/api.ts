@@ -72,7 +72,6 @@ export async function apiLogin(
   password: string
 ): Promise<AuthResult> {
   const url = getAuthUrl(LOGIN_PATH)
-  console.log(`apiLogin ${url}`)
   const [res, error] = await protect<any, Error>(
     axios.post(
       url,
@@ -87,7 +86,7 @@ export async function apiLogin(
 
   if (error || !res.data.hasOwnProperty("token")) {
     if (error) {
-      console.log(`apiLogin error: ${error}`)
+      console.error("apiLogin failed", error)
     }
 
     return {
@@ -106,7 +105,6 @@ export async function apiLogin(
   const savedEnckey: Enckey = res.data.enckey
 
   if (savedEnckey) {
-    console.log("apiLogin createAndStoreKey")
     try {
       await enckey.createAndStoreKey(
         password,
@@ -125,7 +123,6 @@ export async function apiLogin(
     }
   }
 
-  console.log(`apiLogin success: ${userId} ${mail}`)
   return {
     success: true,
     token,

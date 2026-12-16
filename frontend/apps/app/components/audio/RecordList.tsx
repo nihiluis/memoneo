@@ -23,7 +23,6 @@ export function RecordList() {
   useFocusEffect(
     useCallback(() => {
       const recordFiles = getRecordFiles()
-      console.log("Refreshing record files", recordFiles)
       setRecordFiles(recordFiles)
     }, [setRecordFiles])
   )

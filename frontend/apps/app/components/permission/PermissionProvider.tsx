@@ -22,8 +22,6 @@ export function PermissionProvider({
 
   useEffect(() => {
     async function requestPermissions() {
-      console.log("Requesting permissions", permissions)
-
       if (permissions.length === 0) {
         return
       }
@@ -42,7 +40,6 @@ export function PermissionProvider({
       }
 
       requestMultiple(permissions).then(statusMap => {
-        console.log("Permissions status", statusMap)
         const notGrantedPermissions = Object.entries(statusMap).filter(
           ([_, status]) => status !== "granted"
         )
