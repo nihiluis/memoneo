@@ -1,0 +1,33 @@
+apply plugin: 'com.android.library'
+
+group = 'expo.modules.markdowneditor'
+version = '0.1.0'
+
+def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+useExpoPublishing()
+useDefaultAndroidSdkVersions()
+
+android {
+  namespace "expo.modules.markdowneditor"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  // Android's org.json is a stub in local unit tests; the fixtures need a real one.
+  testImplementation 'org.json:json:20240303'
+}
+
+// The tests read the shared fixtures; rerun them when a fixture changes.
+tasks.withType(Test).configureEach {
+  inputs.dir("../fixtures")
+}

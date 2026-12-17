@@ -2,29 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import {
   isSelectionInBoldMarkdown,
-  parseBoldMarkdownSegments,
   toggleBoldMarkdown,
 } from "./boldMarkdown"
-
-describe("parseBoldMarkdownSegments", () => {
-  it("keeps markdown markers visible and bolds only wrapped text", () => {
-    expect(parseBoldMarkdownSegments("Some **bold** text")).toEqual([
-      { bold: false, text: "Some " },
-      { bold: false, text: "**" },
-      { bold: true, text: "bold" },
-      { bold: false, text: "**" },
-      { bold: false, text: " text" },
-    ])
-  })
-
-  it("leaves unmatched markdown as bold text after the opening marker", () => {
-    expect(parseBoldMarkdownSegments("Some **bold")).toEqual([
-      { bold: false, text: "Some " },
-      { bold: false, text: "**" },
-      { bold: true, text: "bold" },
-    ])
-  })
-})
 
 describe("isSelectionInBoldMarkdown", () => {
   it("detects whether the cursor is inside paired bold markers", () => {

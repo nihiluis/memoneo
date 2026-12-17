@@ -1,0 +1,142 @@
+[
+  { "name": "plain text", "input": "hello world", "ranges": [] },
+  {
+    "name": "heading levels",
+    "input": "# Title\n## Sub\n###### Six",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 2 },
+      { "type": "heading", "start": 2, "length": 5, "level": 1 },
+      { "type": "syntax", "start": 8, "length": 3 },
+      { "type": "heading", "start": 11, "length": 3, "level": 2 },
+      { "type": "syntax", "start": 15, "length": 7 },
+      { "type": "heading", "start": 22, "length": 3, "level": 6 }
+    ]
+  },
+  { "name": "hash without space is no heading", "input": "#tag", "ranges": [] },
+  { "name": "seven hashes are no heading", "input": "####### x", "ranges": [] },
+  { "name": "empty heading", "input": "#", "ranges": [{ "type": "syntax", "start": 0, "length": 1 }] },
+  {
+    "name": "heading with bold",
+    "input": "# a **b**",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 2 },
+      { "type": "heading", "start": 2, "length": 7, "level": 1 },
+      { "type": "syntax", "start": 4, "length": 2 },
+      { "type": "bold", "start": 6, "length": 1 },
+      { "type": "syntax", "start": 7, "length": 2 }
+    ]
+  },
+  {
+    "name": "bold",
+    "input": "a **b** c",
+    "ranges": [
+      { "type": "syntax", "start": 2, "length": 2 },
+      { "type": "bold", "start": 4, "length": 1 },
+      { "type": "syntax", "start": 5, "length": 2 }
+    ]
+  },
+  {
+    "name": "underscore bold",
+    "input": "__b__",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 2 },
+      { "type": "bold", "start": 2, "length": 1 },
+      { "type": "syntax", "start": 3, "length": 2 }
+    ]
+  },
+  { "name": "unclosed bold", "input": "**open", "ranges": [] },
+  {
+    "name": "star italic",
+    "input": "a *b* c",
+    "ranges": [
+      { "type": "syntax", "start": 2, "length": 1 },
+      { "type": "italic", "start": 3, "length": 1 },
+      { "type": "syntax", "start": 4, "length": 1 }
+    ]
+  },
+  {
+    "name": "underscore italic",
+    "input": "_it_",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 1 },
+      { "type": "italic", "start": 1, "length": 2 },
+      { "type": "syntax", "start": 3, "length": 1 }
+    ]
+  },
+  { "name": "snake_case is no italic", "input": "snake_case_name", "ranges": [] },
+  {
+    "name": "italic inside bold",
+    "input": "**a _b_**",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 2 },
+      { "type": "bold", "start": 2, "length": 5 },
+      { "type": "syntax", "start": 4, "length": 1 },
+      { "type": "italic", "start": 5, "length": 1 },
+      { "type": "syntax", "start": 6, "length": 1 },
+      { "type": "syntax", "start": 7, "length": 2 }
+    ]
+  },
+  {
+    "name": "strikethrough",
+    "input": "~~x~~",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 2 },
+      { "type": "strikethrough", "start": 2, "length": 1 },
+      { "type": "syntax", "start": 3, "length": 2 }
+    ]
+  },
+  {
+    "name": "inline code hides markdown",
+    "input": "`**a**`",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 1 },
+      { "type": "code", "start": 1, "length": 5 },
+      { "type": "syntax", "start": 6, "length": 1 }
+    ]
+  },
+  {
+    "name": "fenced code block",
+    "input": "```ts\n# no\n```\nafter",
+    "ranges": [
+      { "type": "codeFence", "start": 0, "length": 5 },
+      { "type": "codeBlock", "start": 6, "length": 4 },
+      { "type": "codeFence", "start": 11, "length": 3 }
+    ]
+  },
+  {
+    "name": "link",
+    "input": "[site](https://x.io)",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 1 },
+      { "type": "link", "start": 1, "length": 4 },
+      { "type": "syntax", "start": 5, "length": 15 }
+    ]
+  },
+  {
+    "name": "blockquote",
+    "input": "> quote",
+    "ranges": [
+      { "type": "syntax", "start": 0, "length": 2 },
+      { "type": "blockquote", "start": 2, "length": 5 }
+    ]
+  },
+  { "name": "dash emoji line is left alone", "input": "-❌ task", "ranges": [] },
+  {
+    "name": "offsets count UTF-16 units",
+    "input": "😀 **b**",
+    "ranges": [
+      { "type": "syntax", "start": 3, "length": 2 },
+      { "type": "bold", "start": 5, "length": 1 },
+      { "type": "syntax", "start": 6, "length": 2 }
+    ]
+  },
+  {
+    "name": "offsets on later lines",
+    "input": "x\n**y**",
+    "ranges": [
+      { "type": "syntax", "start": 2, "length": 2 },
+      { "type": "bold", "start": 4, "length": 1 },
+      { "type": "syntax", "start": 5, "length": 2 }
+    ]
+  }
+]

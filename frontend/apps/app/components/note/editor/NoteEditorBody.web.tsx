@@ -38,6 +38,10 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
       setBold(isSelectionInBoldMarkdown(result.body, result.selection))
     })
   }
+  // TODO: make the editor uncontrolled here too, like on Android
+  // (NoteEditorBody.tsx): seed it with the note's body, only listen to changes
+  // in JavaScript, and apply edits such as bold through the editor itself
+  // instead of re-rendering the whole body on every keystroke.
   return (
     <View className="flex-1">
       <textarea

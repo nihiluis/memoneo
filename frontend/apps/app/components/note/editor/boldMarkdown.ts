@@ -1,8 +1,3 @@
-export type BoldMarkdownSegment = {
-  bold: boolean
-  text: string
-}
-
 export type TextSelection = {
   end: number
   start: number
@@ -14,27 +9,6 @@ export type BoldMarkdownToggleResult = {
 }
 
 const BOLD_MARKER = "**"
-
-export function parseBoldMarkdownSegments(body: string): BoldMarkdownSegment[] {
-  const segments: BoldMarkdownSegment[] = []
-  let cursor = 0
-  let isBold = false
-
-  while (cursor < body.length) {
-    const markerIndex = body.indexOf(BOLD_MARKER, cursor)
-    if (markerIndex === -1) {
-      pushSegment(segments, body.slice(cursor), isBold)
-      break
-    }
-
-    pushSegment(segments, body.slice(cursor, markerIndex), isBold)
-    pushSegment(segments, BOLD_MARKER, false)
-    cursor = markerIndex + BOLD_MARKER.length
-    isBold = !isBold
-  }
-
-  return segments.length > 0 ? segments : [{ bold: false, text: "" }]
-}
 
 export function isSelectionInBoldMarkdown(
   body: string,
@@ -108,15 +82,4 @@ function clampSelection(selection: TextSelection, bodyLength: number): TextSelec
   const start = Math.max(0, Math.min(selection.start, bodyLength))
   const end = Math.max(start, Math.min(selection.end, bodyLength))
   return { start, end }
-}
-
-function pushSegment(
-  segments: BoldMarkdownSegment[],
-  text: string,
-  bold: boolean
-) {
-  if (!text) {
-    return
-  }
-  segments.push({ bold, text })
 }
