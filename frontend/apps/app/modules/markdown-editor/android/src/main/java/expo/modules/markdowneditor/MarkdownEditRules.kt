@@ -10,12 +10,14 @@ package expo.modules.markdowneditor
 // op's offsets refer to the text after the ops before it.
 data class TextOp(val start: Int, val end: Int, val text: String)
 
+// Inline formats to wrap the next typed text in, from the toolbar without a selection.
+data class PendingFormat(val position: Int, val types: List<MarkdownType>)
+
 data class EditResult(
   val ops: List<TextOp>,
   val selectionStart: Int,
   val selectionEnd: Int = selectionStart,
-  // Cursor position where the next typed text gets wrapped in bold markers.
-  val pendingBold: Int? = null,
+  val pending: PendingFormat? = null,
   // Markers whose content was deleted, in the text after the ops. They stay
   // hidden while the cursor sits where the content was, so typing there keeps
   // the formatting; see MarkdownEditRules.dormantGap.
@@ -150,7 +152,14 @@ object MarkdownSelection {
 }
 
 object MarkdownEditRules {
-  private const val BOLD = "**"
+  // Markers the toolbar writes for each inline format.
+  private val INLINE_MARKERS = mapOf(
+    MarkdownType.BOLD to "**",
+    MarkdownType.ITALIC to "*",
+    MarkdownType.STRIKETHROUGH to "~~",
+  )
+
+  val inlineTypes: Set<MarkdownType> get() = INLINE_MARKERS.keys
 
   // Called after the text changed: [start, start + removed.length) of the old
   // text was replaced by [start, start + insertedLength) of `text`. `index`
@@ -163,7 +172,7 @@ object MarkdownEditRules {
     editRemoved: String,
     editInsertedLength: Int,
     index: MarkerIndex,
-    pendingBold: Int?,
+    pending: PendingFormat?,
     dormant: List<MarkdownMarker> = emptyList(),
   ): EditResult? {
     // Keyboards often replace a whole word to change one letter of it; only
@@ -192,11 +201,13 @@ object MarkdownEditRules {
 
     val insertedEnd = start + insertedLength
     val inserted = text.substring(start, insertedEnd)
-    if (removed.isEmpty() && inserted.isNotEmpty() && pendingBold == start && '\n' !in inserted) {
+    if (removed.isEmpty() && inserted.isNotEmpty() && pending != null && pending.position == start && '\n' !in inserted) {
+      val open = pending.types.joinToString("") { INLINE_MARKERS.getValue(it) }
+      val close = pending.types.reversed().joinToString("") { INLINE_MARKERS.getValue(it) }
       // Inserted one after the other so the keyboard's composing text stays intact.
       return EditResult(
-        listOf(TextOp(insertedEnd, insertedEnd, BOLD), TextOp(start, start, BOLD)),
-        insertedEnd + BOLD.length,
+        listOf(TextOp(insertedEnd, insertedEnd, close), TextOp(start, start, open)),
+        insertedEnd + open.length,
       )
     }
 
@@ -272,58 +283,87 @@ object MarkdownEditRules {
   fun dormantGap(dormant: List<MarkdownMarker>): Int? =
     dormant.filter { it.role != MarkerRole.CLOSE }.maxOfOrNull { it.end }
 
-  fun toggleBold(text: String, index: MarkerIndex, start: Int, end: Int, pendingBold: Int?): EditResult {
-    val pair = index.enclosingPair(MarkdownType.BOLD, start, end)
+  // Toggles an inline format (bold, italic, strikethrough) on the selection;
+  // without one, on the next typed text.
+  fun toggle(
+    text: String,
+    index: MarkerIndex,
+    start: Int,
+    end: Int,
+    type: MarkdownType,
+    pending: PendingFormat?,
+  ): EditResult {
+    val marker = INLINE_MARKERS.getValue(type)
+    val pair = index.enclosingPair(type, start, end)
     if (pair != null) {
       val (open, close) = pair
       val openText = text.substring(open.start, open.end)
       val closeText = text.substring(close.start, close.end)
+      // Other formats' markers may sit between the pair and the selection, as in `***b***`.
+      val atOpen = atOpenEdge(index, open, start)
+      val atClose = atCloseEdge(index, close, end)
       if (start == end) {
-        return when (start) {
-          // At an edge: step out of the bold text without changing it.
-          close.start -> EditResult(emptyList(), close.end)
-          open.end -> EditResult(emptyList(), open.start)
+        return when {
+          // At an edge: step out of the formatted text without changing it.
+          atClose -> EditResult(emptyList(), close.end)
+          atOpen -> EditResult(emptyList(), open.start)
           else -> EditResult(
             listOf(TextOp(close.start, close.end, ""), TextOp(open.start, open.end, "")),
             start - openText.length,
           )
         }
       }
-      // Unbold the selection: end the bold text before it and reopen it after.
+      // Unformat the selection: end the formatting before it and reopen it after.
       val ops = listOf(
-        if (end == close.start) TextOp(close.start, close.end, "") else TextOp(end, end, openText),
-        if (start == open.end) TextOp(open.start, open.end, "") else TextOp(start, start, closeText),
+        if (atClose) TextOp(close.start, close.end, "") else TextOp(end, end, openText),
+        if (atOpen) TextOp(open.start, open.end, "") else TextOp(start, start, closeText),
       )
-      val shift = if (start == open.end) -openText.length else closeText.length
+      val shift = if (atOpen) -openText.length else closeText.length
       return EditResult(ops, start + shift, end + shift)
     }
 
     if (start == end) {
-      return EditResult(emptyList(), start, end, pendingBold = if (pendingBold == start) null else start)
+      val types = pending?.takeIf { it.position == start }?.types.orEmpty()
+      val next = if (type in types) types - type else types + type
+      return EditResult(emptyList(), start, end, pending = next.takeIf { it.isNotEmpty() }?.let { PendingFormat(start, it) })
     }
 
-    // Bold the selection, leaving surrounding whitespace outside the markers.
+    // Format the selection, leaving surrounding whitespace outside the markers.
     var s = start
     var e = end
     while (s < e && text[s].isWhitespace()) s++
     while (e > s && text[e - 1].isWhitespace()) e--
     if (s == e) return EditResult(emptyList(), start, end)
 
-    // Bold markers inside the selection would end the new bold text early.
+    // Markers of the same format inside the selection would end it early.
     val inner = index.overlapping(s, e).filter { marker ->
-      marker.type == MarkdownType.BOLD &&
+      marker.type == type &&
         marker.start >= s && marker.end <= e &&
         index.partner(marker)?.let { it.start >= s && it.end <= e } == true
     }
-    val ops = mutableListOf(TextOp(e, e, BOLD))
-    for (marker in inner.reversed()) ops.add(TextOp(marker.start, marker.end, ""))
-    ops.add(TextOp(s, s, BOLD))
+    val ops = mutableListOf(TextOp(e, e, marker))
+    for (nested in inner.reversed()) ops.add(TextOp(nested.start, nested.end, ""))
+    ops.add(TextOp(s, s, marker))
     val removedLength = inner.sumOf { it.end - it.start }
-    return EditResult(ops, s + BOLD.length, e + BOLD.length - removedLength)
+    return EditResult(ops, s + marker.length, e + marker.length - removedLength)
   }
 
-  fun isBold(index: MarkerIndex, start: Int, end: Int): Boolean =
-    index.enclosingPair(MarkdownType.BOLD, start, end) != null
+  // Only opening markers lie between the open marker and pos.
+  private fun atOpenEdge(index: MarkerIndex, open: MarkdownMarker, pos: Int): Boolean {
+    var p = pos
+    while (p > open.end) p = index.endingAt(p)?.takeIf { it.role == MarkerRole.OPEN }?.start ?: return false
+    return p == open.end
+  }
+
+  // Only closing markers lie between pos and the close marker.
+  private fun atCloseEdge(index: MarkerIndex, close: MarkdownMarker, pos: Int): Boolean {
+    var p = pos
+    while (p < close.start) p = index.startingAt(p)?.takeIf { it.role == MarkerRole.CLOSE }?.end ?: return false
+    return p == close.start
+  }
+
+  fun isActive(index: MarkerIndex, type: MarkdownType, start: Int, end: Int): Boolean =
+    index.enclosingPair(type, start, end) != null
 
   private fun insertion(old: String, pos: Int, inserted: String, index: MarkerIndex): Outcome? {
     // Keyboards can insert at any offset; text never goes inside a marker.

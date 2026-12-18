@@ -38,13 +38,13 @@ class MarkdownDecoratorView(context: Context, appContext: AppContext) : ExpoView
   // report one edit to listeners more than once; each edit is handled once.
   private var changePending = false
 
-  // Cursor where the next typed text becomes bold (toolbar bold without a selection).
-  private var pendingBold: Int? = null
+  // Formats for the next typed text (toolbar formatting without a selection).
+  private var pending: PendingFormat? = null
   // Cursor to place once the keyboard has finished its edit. Dropped when the
   // keyboard edits again first: its later edits already account for the text.
   private var pendingCursor: Int? = null
   private var selectionCheckPosted = false
-  private var boldActive: Boolean? = null
+  private var formats: Map<String, Any>? = null
 
   private val watcher = object : TextWatcher {
     override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {
@@ -120,19 +120,21 @@ class MarkdownDecoratorView(context: Context, appContext: AppContext) : ExpoView
     editText?.let { format(it.text) }
   }
 
-  fun toggleBold() {
+  // `format` is a MarkdownType id: bold, italic, strikethrough, heading or blockquote.
+  fun toggleFormat(format: String) {
     val text = editText?.text ?: return
     val start = Selection.getSelectionStart(text)
     val end = Selection.getSelectionEnd(text)
     if (start < 0) return
-    val result = MarkdownEditRules.toggleBold(
-      text.toString(),
-      index,
-      minOf(start, end),
-      maxOf(start, end),
-      pendingBold,
-    )
-    pendingBold = result.pendingBold
+    val s = minOf(start, end)
+    val e = maxOf(start, end)
+    val result = when (val type = MarkdownType.entries.firstOrNull { it.id == format }) {
+      MarkdownType.HEADING -> MarkdownLineRules.cycleHeading(text.toString(), s, e)
+      MarkdownType.BLOCKQUOTE -> MarkdownLineRules.toggleBlockquote(text.toString(), s, e)
+      in MarkdownEditRules.inlineTypes -> MarkdownEditRules.toggle(text.toString(), index, s, e, type!!, pending)
+      else -> return
+    }
+    pending = result.pending
     if (result.ops.isNotEmpty()) {
       apply(text, result.ops)
       format(text)
@@ -147,8 +149,8 @@ class MarkdownDecoratorView(context: Context, appContext: AppContext) : ExpoView
     editRemoved = null
     val start = editStart
     val insertedLength = editInsertedLength
-    val wrapAt = pendingBold
-    pendingBold = null
+    val wrapAt = pending
+    pending = null
     // React Native replaces the whole text when it resets it from JavaScript
     // or its own state. That isn't typing, so it is never corrected.
     if (start == 0 && removed.isNotEmpty() && insertedLength == text.length) return
@@ -226,7 +228,7 @@ class MarkdownDecoratorView(context: Context, appContext: AppContext) : ExpoView
     if (nextStart != minOf(start, end) || nextEnd != maxOf(start, end)) {
       Selection.setSelection(text, nextStart, nextEnd)
     }
-    if (pendingBold != null && (nextStart != nextEnd || nextStart != pendingBold)) pendingBold = null
+    if (pending != null && (nextStart != nextEnd || nextStart != pending?.position)) pending = null
     emitFormats(text)
   }
 
@@ -234,10 +236,19 @@ class MarkdownDecoratorView(context: Context, appContext: AppContext) : ExpoView
     val start = Selection.getSelectionStart(text)
     val end = Selection.getSelectionEnd(text)
     if (start < 0) return
-    val bold = (pendingBold != null && start == pendingBold && end == start) ||
-      MarkdownEditRules.isBold(index, minOf(start, end), maxOf(start, end))
-    if (bold == boldActive) return
-    boldActive = bold
-    onFormatsChange(mapOf("bold" to bold))
+    val s = minOf(start, end)
+    val e = maxOf(start, end)
+    val pendingTypes = pending?.takeIf { start == end && start == it.position }?.types.orEmpty()
+    fun active(type: MarkdownType) = type in pendingTypes || MarkdownEditRules.isActive(index, type, s, e)
+    val next = mapOf(
+      "bold" to active(MarkdownType.BOLD),
+      "italic" to active(MarkdownType.ITALIC),
+      "strikethrough" to active(MarkdownType.STRIKETHROUGH),
+      "heading" to MarkdownLineRules.headingLevel(text.toString(), s),
+      "blockquote" to MarkdownLineRules.isBlockquote(text.toString(), s),
+    )
+    if (next == formats) return
+    formats = next
+    onFormatsChange(next)
   }
 }

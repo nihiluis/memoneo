@@ -18,13 +18,13 @@ vi.mock("./MarkdownToolbar", async () => {
       React.createElement("MarkdownToolbar", props),
   }
 })
-const nativeToggleBold = vi.fn(async () => {})
+const nativeToggleFormat = vi.fn(async (_format: string) => {})
 vi.mock("@/modules/markdown-editor", async () => {
   const React = await import("react")
   return {
     MarkdownDecorator: ({ ref, ...props }: Record<string, unknown>) => {
       React.useImperativeHandle(ref as React.Ref<unknown>, () => ({
-        toggleBold: nativeToggleBold,
+        toggleFormat: nativeToggleFormat,
       }))
       return React.createElement("MarkdownDecorator", props)
     },
@@ -38,7 +38,7 @@ const longBody = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join("\n"
 beforeEach(() => {
   vi.stubGlobal("__DEV__", false)
   Platform.OS = "ios"
-  nativeToggleBold.mockClear()
+  nativeToggleFormat.mockClear()
 })
 
 describe("NoteEditorBody save hydration", () => {
@@ -86,7 +86,7 @@ describe("NoteEditorBody markdown styling", () => {
   })
 })
 
-describe("NoteEditorBody bold toggle", () => {
+describe("NoteEditorBody format toggles", () => {
   it("places the cursor between the inserted markers together with the new text", async () => {
     const props = { noteId: "note-1", defaultBody: "tail", onBodyChange: vi.fn() }
     const result = await render(<NoteEditorBody {...props} />)
@@ -94,33 +94,49 @@ describe("NoteEditorBody bold toggle", () => {
     await fireEvent(input(), "selectionChange", {
       nativeEvent: { selection: { start: 4, end: 4 } },
     })
-    const toolbar = result.container.queryAll(node => node.type === "MarkdownToolbar")[0]
-    await testingLibrary.act(() => (toolbar.props.onToggleBold as () => void)())
+    const toolbar = () => result.container.queryAll(node => node.type === "MarkdownToolbar")[0]
+    await testingLibrary.act(() => (toolbar().props.onToggleFormat as (format: string) => void)("bold"))
     expect(input().props.value).toBe("tail****")
     expect(input().props.selection).toEqual({ start: 6, end: 6 })
     expect(props.onBodyChange).toHaveBeenCalledWith("tail****")
+    expect(toolbar().props.formats).toMatchObject({ bold: true, italic: false })
+  })
+
+  it("turns the cursor's line into a heading and shows its level", async () => {
+    const props = { noteId: "note-1", defaultBody: "Title", onBodyChange: vi.fn() }
+    const result = await render(<NoteEditorBody {...props} />)
+    const input = () => result.getByPlaceholderText("Start writing...")
+    await fireEvent(input(), "selectionChange", {
+      nativeEvent: { selection: { start: 2, end: 2 } },
+    })
+    const toolbar = () => result.container.queryAll(node => node.type === "MarkdownToolbar")[0]
+    await testingLibrary.act(() => (toolbar().props.onToggleFormat as (format: string) => void)("heading"))
+    expect(input().props.value).toBe("# Title")
+    expect(input().props.selection).toEqual({ start: 4, end: 4 })
+    expect(toolbar().props.formats).toMatchObject({ heading: 1 })
   })
 })
 
 describe("NoteEditorBody native formatting", () => {
-  it("leaves bold to the decorator and shows the state it reports", async () => {
+  it("leaves formatting to the decorator and shows the state it reports", async () => {
     Platform.OS = "android"
     const props = { noteId: "note-1", defaultBody: "tail", onBodyChange: vi.fn() }
     const result = await render(<NoteEditorBody {...props} />)
     const toolbar = () => result.container.queryAll(node => node.type === "MarkdownToolbar")[0]
     const decorator = result.container.queryAll(node => node.type === "MarkdownDecorator")[0]
 
-    await testingLibrary.act(() => (toolbar().props.onToggleBold as () => void)())
-    expect(nativeToggleBold).toHaveBeenCalledTimes(1)
+    await testingLibrary.act(() => (toolbar().props.onToggleFormat as (format: string) => void)("italic"))
+    expect(nativeToggleFormat).toHaveBeenCalledWith("italic")
     expect(result.getByPlaceholderText("Start writing...").props.defaultValue).toBe("tail")
     expect(props.onBodyChange).not.toHaveBeenCalled()
 
+    const reported = { bold: true, italic: false, strikethrough: false, heading: 2, blockquote: false }
     await testingLibrary.act(() =>
       (decorator.props.onFormatsChange as (event: unknown) => void)({
-        nativeEvent: { bold: true },
+        nativeEvent: reported,
       }),
     )
-    expect(toolbar().props.boldActive).toBe(true)
+    expect(toolbar().props.formats).toEqual(reported)
   })
 
   it("leaves the input uncontrolled so changes aren't sent back", async () => {

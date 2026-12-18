@@ -37,8 +37,8 @@ class MarkdownEditorModule : Module() {
     View(MarkdownDecoratorView::class) {
       Events("onFormatsChange")
 
-      AsyncFunction("toggleBold") { view: MarkdownDecoratorView ->
-        view.toggleBold()
+      AsyncFunction("toggleFormat") { view: MarkdownDecoratorView, format: String ->
+        view.toggleFormat(format)
       }.runOnQueue(Queues.MAIN)
 
       Prop("markdownStyle") { view: MarkdownDecoratorView, style: MarkdownStyleRecord ->

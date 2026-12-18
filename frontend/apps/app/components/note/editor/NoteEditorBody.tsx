@@ -22,15 +22,18 @@ import { useThemeColor } from "@/hooks/useThemeColor"
 import {
   MarkdownDecorator,
   type MarkdownDecoratorRef,
+  type MarkdownFormat,
   type MarkdownFormats,
   type MarkdownStyle,
 } from "@/modules/markdown-editor"
 
+import type { TextSelection } from "./markdownEdit"
 import {
-  isSelectionInBoldMarkdown,
-  toggleBoldMarkdown,
-  type TextSelection,
-} from "./boldMarkdown"
+  areMarkdownFormatsEqual,
+  getMarkdownFormats,
+  NO_MARKDOWN_FORMATS,
+  toggleMarkdownFormat,
+} from "./markdownFormatting"
 import { normalizeNoteBody } from "./markdownInputMode"
 import { MarkdownToolbar } from "./MarkdownToolbar"
 import { getEditorBottomPadding } from "./editorInsets"
@@ -110,7 +113,7 @@ function NoteEditorBodyComponent({
   // Selection to apply together with the next body, so the cursor lands in the
   // new text instead of being set before native has received it.
   const [pendingSelection, setPendingSelection] = useState<TextSelection>()
-  const [boldActive, setBoldActive] = useState(false)
+  const [formats, setFormats] = useState(NO_MARKDOWN_FORMATS)
   const [toolbarHeight, setToolbarHeight] = useState(0)
 
   useEffect(() => {
@@ -121,7 +124,7 @@ function NoteEditorBodyComponent({
     currentBodyRef.current = normalizedDefaultBody
     selectionRef.current = { start: 0, end: 0 }
     setBody(normalizedDefaultBody)
-    setBoldActive(false)
+    setFormats(NO_MARKDOWN_FORMATS)
     setPendingSelection(undefined)
   }, [normalizedDefaultBody, noteId])
 
@@ -140,16 +143,16 @@ function NoteEditorBodyComponent({
       const nextSelection = event.nativeEvent.selection
       selectionRef.current = nextSelection
       setPendingSelection(undefined)
-      // On Android the decorator reports bold itself, through onFormatsChange.
+      // On Android the decorator reports formats itself, through onFormatsChange.
       if (hasNativeFormatting()) return
-      const nextBoldActive = isSelectionInBoldMarkdown(
+      const nextFormats = getMarkdownFormats(
         currentBodyRef.current,
         nextSelection,
       )
-      setBoldActive((currentBoldActive) =>
-        currentBoldActive === nextBoldActive
-          ? currentBoldActive
-          : nextBoldActive,
+      setFormats((currentFormats) =>
+        areMarkdownFormatsEqual(currentFormats, nextFormats)
+          ? currentFormats
+          : nextFormats,
       )
     },
     [],
@@ -166,23 +169,27 @@ function NoteEditorBodyComponent({
 
   const handleFormatsChange = useCallback(
     (event: { nativeEvent: MarkdownFormats }) => {
-      setBoldActive(event.nativeEvent.bold)
+      setFormats(event.nativeEvent)
     },
     [],
   )
 
-  const handleToggleBold = useCallback(() => {
+  const handleToggleFormat = useCallback((format: MarkdownFormat) => {
     // The decorator edits the text itself, so the change arrives as
     // onChangeText like typing does.
     if (hasNativeFormatting()) {
-      void decoratorRef.current?.toggleBold()
+      void decoratorRef.current?.toggleFormat(format)
       return
     }
-    const result = toggleBoldMarkdown(currentBodyRef.current, selectionRef.current)
+    const result = toggleMarkdownFormat(
+      currentBodyRef.current,
+      selectionRef.current,
+      format,
+    )
     currentBodyRef.current = result.body
     selectionRef.current = result.selection
     setBody(result.body)
-    setBoldActive(isSelectionInBoldMarkdown(result.body, result.selection))
+    setFormats(getMarkdownFormats(result.body, result.selection))
     setPendingSelection(result.selection)
     onBodyChange(result.body)
   }, [onBodyChange])
@@ -235,10 +242,10 @@ function NoteEditorBodyComponent({
           />
         </MarkdownDecorator>
         <MarkdownToolbar
-          boldActive={boldActive}
+          formats={formats}
           bottomInset={insets.bottom}
           onLayout={handleToolbarLayout}
-          onToggleBold={handleToggleBold}
+          onToggleFormat={handleToggleFormat}
         />
       </View>
     </KeyboardAvoidingView>

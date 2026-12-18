@@ -11,7 +11,7 @@ import java.io.File
 // the cursor and `«…»` the selection; `end` moves the cursor to the end.
 class MarkdownEditRulesTest {
   private class Editor(var text: String, var start: Int, var end: Int) {
-    var pendingBold: Int? = null
+    var pending: PendingFormat? = null
     private var dormant: List<MarkdownMarker> = emptyList()
     private var index = index()
 
@@ -23,7 +23,10 @@ class MarkdownEditRulesTest {
       when {
         action == "backspace" -> backspace()
         action == "enter" -> type("\n")
-        action == "bold" -> bold()
+        action == "heading" -> applyResult(MarkdownLineRules.cycleHeading(text, start, end))
+        action == "blockquote" -> applyResult(MarkdownLineRules.toggleBlockquote(text, start, end))
+        MarkdownType.entries.any { it.id == action } ->
+          applyResult(MarkdownEditRules.toggle(text, index, start, end, MarkdownType.entries.first { it.id == action }, pending))
         action == "end" -> {
           start = text.length
           end = text.length
@@ -47,8 +50,8 @@ class MarkdownEditRulesTest {
     private fun edit(from: Int, to: Int, inserted: String) {
       val removed = text.substring(from, to)
       text = text.substring(0, from) + inserted + text.substring(to)
-      val wrapAt = pendingBold
-      pendingBold = null
+      val wrapAt = pending
+      pending = null
       val result = MarkdownEditRules.onEdit(text, from, removed, inserted.length, index, wrapAt, dormant)
       val cursor = if (result == null) from + inserted.length else apply(result.ops).let { result.selectionStart }
       dormant = result?.dormant ?: emptyList()
@@ -58,10 +61,9 @@ class MarkdownEditRulesTest {
       checkSelection()
     }
 
-    private fun bold() {
-      val result = MarkdownEditRules.toggleBold(text, index, start, end, pendingBold)
+    private fun applyResult(result: EditResult) {
       apply(result.ops)
-      pendingBold = result.pendingBold
+      pending = result.pending
       start = result.selectionStart
       end = result.selectionEnd
       index = index()

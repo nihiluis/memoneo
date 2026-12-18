@@ -1,9 +1,21 @@
 import { useRef, useState } from "react"
 import { View } from "react-native"
 import { useColorScheme } from "@/hooks/useColorScheme"
-import { isSelectionInBoldMarkdown, toggleBoldMarkdown } from "./boldMarkdown"
+import type { MarkdownFormat } from "@/modules/markdown-editor"
+import {
+  getMarkdownFormats,
+  NO_MARKDOWN_FORMATS,
+  toggleMarkdownFormat,
+} from "./markdownFormatting"
 import { normalizeNoteBody } from "./markdownInputMode"
 import { MarkdownToolbar } from "./MarkdownToolbar"
+
+// Pressed together with Ctrl or Cmd.
+const SHORTCUTS: Record<string, MarkdownFormat> = {
+  b: "bold",
+  i: "italic",
+  "shift+x": "strikethrough",
+}
 
 type Props = {
   defaultBody: string
@@ -12,7 +24,7 @@ type Props = {
 }
 export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
   const [body, setBody] = useState(normalizeNoteBody(defaultBody))
-  const [bold, setBold] = useState(false)
+  const [formats, setFormats] = useState(NO_MARKDOWN_FORMATS)
   const input = useRef<HTMLTextAreaElement>(null)
   const { isDarkColorScheme } = useColorScheme()
   // Only rehydrate when switching notes. Saving updates defaultBody for the
@@ -21,26 +33,27 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
   if (hydratedNoteId !== noteId) {
     setHydratedNoteId(noteId)
     setBody(normalizeNoteBody(defaultBody))
-    setBold(false)
+    setFormats(NO_MARKDOWN_FORMATS)
   }
-  function toggleBold() {
+  function toggleFormat(format: MarkdownFormat) {
     const field = input.current
     if (!field) return
-    const result = toggleBoldMarkdown(body, {
-      start: field.selectionStart,
-      end: field.selectionEnd,
-    })
+    const result = toggleMarkdownFormat(
+      body,
+      { start: field.selectionStart, end: field.selectionEnd },
+      format
+    )
     setBody(result.body)
     onBodyChange(result.body)
     requestAnimationFrame(() => {
       field.focus()
       field.setSelectionRange(result.selection.start, result.selection.end)
-      setBold(isSelectionInBoldMarkdown(result.body, result.selection))
+      setFormats(getMarkdownFormats(result.body, result.selection))
     })
   }
   // TODO: make the editor uncontrolled here too, like on Android
   // (NoteEditorBody.tsx): seed it with the note's body, only listen to changes
-  // in JavaScript, and apply edits such as bold through the editor itself
+  // in JavaScript, and apply edits such as formatting through the editor itself
   // instead of re-rendering the whole body on every keystroke.
   return (
     <View className="flex-1">
@@ -55,21 +68,19 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
           onBodyChange(text)
         }}
         onSelect={event =>
-          setBold(
-            isSelectionInBoldMarkdown(event.currentTarget.value, {
+          setFormats(
+            getMarkdownFormats(event.currentTarget.value, {
               start: event.currentTarget.selectionStart,
               end: event.currentTarget.selectionEnd,
             })
           )
         }
         onKeyDown={event => {
-          if (
-            (event.ctrlKey || event.metaKey) &&
-            event.key.toLowerCase() === "b"
-          ) {
-            event.preventDefault()
-            toggleBold()
-          }
+          if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+          const format = SHORTCUTS[`${event.shiftKey ? "shift+" : ""}${event.key.toLowerCase()}`]
+          if (!format) return
+          event.preventDefault()
+          toggleFormat(format)
         }}
         style={{
           flex: 1,
@@ -87,9 +98,9 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
         }}
       />
       <MarkdownToolbar
-        boldActive={bold}
+        formats={formats}
         bottomInset={0}
-        onToggleBold={toggleBold}
+        onToggleFormat={toggleFormat}
       />
     </View>
   )

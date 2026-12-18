@@ -51,5 +51,26 @@
   { "name": "bold on a selection leaves spaces outside", "text": "a« word »b", "actions": ["bold"], "expected": "a **«word»** b" },
   { "name": "bold on a selection merges bold inside it", "text": "«a **b** c»", "actions": ["bold"], "expected": "**«a b c»**" },
   { "name": "unbold a whole bold span", "text": "a **«word»** b", "actions": ["bold"], "expected": "a «word» b" },
-  { "name": "unbold part of a bold span", "text": "**ab«cd»ef**", "actions": ["bold"], "expected": "**ab**«cd»**ef**" }
+  { "name": "unbold part of a bold span", "text": "**ab«cd»ef**", "actions": ["bold"], "expected": "**ab**«cd»**ef**" },
+
+  { "name": "italic on a selection", "text": "a «word» b", "actions": ["italic"], "expected": "a *«word»* b" },
+  { "name": "italic without a selection makes the next typing italic", "text": "a ‸", "actions": ["italic", "type:hi"], "expected": "a *hi‸*" },
+  { "name": "un-italic a whole italic span", "text": "a *«word»* b", "actions": ["italic"], "expected": "a «word» b" },
+  { "name": "italic inside bold text", "text": "**«word»**", "actions": ["italic"], "expected": "***«word»***" },
+  { "name": "unbold bold italic text keeps it italic", "text": "***«word»***", "actions": ["bold"], "expected": "*«word»*" },
+  { "name": "un-italic bold italic text keeps it bold", "text": "***«word»***", "actions": ["italic"], "expected": "**«word»**" },
+  { "name": "bold and italic without a selection combine", "text": "a ‸", "actions": ["bold", "italic", "type:hi"], "expected": "a ***hi‸***" },
+  { "name": "pressing one of two pending formats again drops only it", "text": "a ‸", "actions": ["bold", "italic", "bold", "type:hi"], "expected": "a *hi‸*" },
+  { "name": "strikethrough on a selection", "text": "a «word» b", "actions": ["strikethrough"], "expected": "a ~~«word»~~ b" },
+  { "name": "strikethrough in the middle of struck text removes it", "text": "~~ab‸cd~~", "actions": ["strikethrough"], "expected": "ab‸cd" },
+
+  { "name": "heading turns a line into a heading", "text": "Ti‸tle", "actions": ["heading"], "expected": "# Ti‸tle" },
+  { "name": "heading pressed again goes one level down", "text": "# Ti‸tle", "actions": ["heading"], "expected": "## Ti‸tle" },
+  { "name": "heading after the third level is plain text again", "text": "### Ti‸tle", "actions": ["heading"], "expected": "Ti‸tle" },
+  { "name": "heading on an empty line", "text": "a\n‸", "actions": ["heading", "type:T"], "expected": "a\n# T‸" },
+  { "name": "heading replaces a quote", "text": "> qu‸ote", "actions": ["heading"], "expected": "# qu‸ote" },
+  { "name": "heading only changes the cursor's line", "text": "a\nb‸\nc", "actions": ["heading"], "expected": "a\n# b‸\nc" },
+  { "name": "quote on a line", "text": "wo‸rds", "actions": ["blockquote"], "expected": "> wo‸rds" },
+  { "name": "quote pressed again removes it", "text": "> wo‸rds", "actions": ["blockquote"], "expected": "wo‸rds" },
+  { "name": "quote on selected lines skips blank ones", "text": "«a\n\nb»", "actions": ["blockquote"], "expected": "> «a\n\n> b»" }
 ]

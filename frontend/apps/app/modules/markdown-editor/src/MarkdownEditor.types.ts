@@ -14,11 +14,24 @@ export type MarkdownStyle = {
 /** Formatting at the cursor, for the toolbar. */
 export type MarkdownFormats = {
   bold: boolean
+  italic: boolean
+  strikethrough: boolean
+  /** Heading level 1-6 of the cursor's line; 0 when it is no heading. */
+  heading: number
+  blockquote: boolean
 }
 
+export type InlineMarkdownFormat = "bold" | "italic" | "strikethrough"
+
+export type MarkdownFormat = InlineMarkdownFormat | "heading" | "blockquote"
+
 export type MarkdownDecoratorRef = {
-  /** Bolds or unbolds the selection; without one, the next typed text. */
-  toggleBold: () => Promise<void>
+  /**
+   * Inline formats toggle on the selection; without one, on the next typed
+   * text. "heading" cycles the selected lines through levels 1-3 and back to
+   * plain text, "blockquote" toggles a quote.
+   */
+  toggleFormat: (format: MarkdownFormat) => Promise<void>
 }
 
 export type MarkdownDecoratorProps = ViewProps & {
