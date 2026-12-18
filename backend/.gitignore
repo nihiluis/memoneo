@@ -1,2 +1,6 @@
-tunnel.sh
-.DS_Store
+.env
+.env.*
+!.env.example
+/data/
+/models/
+/memoneo

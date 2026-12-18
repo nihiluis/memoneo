@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.1"
-          cache-dependency-path: backend/auth/go.sum
+          cache-dependency-path: backend/go.sum
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
         working-directory: frontend

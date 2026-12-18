@@ -4,7 +4,7 @@ Memoneo is a self-hosted notes stack with:
 
 - a CLI to encrypt and sync markdown notes
 - Android and web apps for markdown notes and transcribed voice notes
-- backend services for auth and note APIs
+- one Go backend for auth, notes and transcription
 
 ## Project structure
 
@@ -16,11 +16,9 @@ Memoneo is a self-hosted notes stack with:
 
 ### Backend deployment
 
-[Unified backend](./backend/README.md): one binary and container for auth, notes,
-and optional transcription. The domains remain separate Go modules.
-
-- [Memoneo API](./backend/api/README.md) - notes and sync module
-- [Memoneo auth](./backend/auth/README.md) - authentication and authorization service
+[Backend](./backend/README.md): one Go module, binary and container for auth,
+notes and optional transcription. Domain packages live under `backend/internal/`;
+the application entry point is `backend/cmd/memoneo/`.
 
 ## Demo
 
@@ -40,12 +38,10 @@ Memoneo uses Changesets for package-based releases.
 2. Select the packages that should be released and choose the version bump.
 3. Merge the changeset into `main`.
 4. GitHub updates the `Version packages` PR.
-5. Merging that PR creates tags like `api@v0.1.0` and publishes the release artifacts.
+5. Merging that PR creates tags like `backend@v0.1.0` and publishes the release artifacts.
 
 Releaseable packages:
 
-- `@memoneo/api`
-- `@memoneo/auth`
 - `@memoneo/backend`
 - `@memoneo/cli`
 - `@memoneo/app`
@@ -54,8 +50,6 @@ Releaseable packages:
 Published artifacts:
 
 - `backend`: unified GHCR image and release tarball
-- `api`: standalone release tarball and GHCR image
-- `auth`: release tarball, binary, and GHCR image
 - `cli`: standalone binaries for Linux, macOS, and Windows
 - `app`: Android APK
 - `web`: versioned GHCR image published from `web@vX.Y.Z` tags; see [web releases](./deploy/web/README.md)
@@ -64,24 +58,12 @@ Published artifacts:
 Recommended checks before merging releaseable work:
 
 ```sh
-cd backend/api
-go test ./...
-go build .
-
-cd ../auth
-go test ./...
-go build .
-
-cd ../transcribe
+cd backend
 go test ./...
 go vet ./...
+go build ./...
 
-cd ../server
-go test ./...
-go vet ./...
-go build ./cmd/memoneo
-
-cd ../../frontend
+cd ../frontend
 pnpm test
 pnpm typecheck
 pnpm lint

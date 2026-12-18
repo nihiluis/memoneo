@@ -1,5 +1,5 @@
 ---
-"@memoneo/api": major
+"@memoneo/backend": minor
 "@memoneo/shared": patch
 ---
 

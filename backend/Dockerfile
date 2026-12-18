@@ -1,10 +1,6 @@
 FROM golang:1.27.5 AS builder
 WORKDIR /src
-COPY api/go.mod api/go.sum ./api/
-COPY auth/go.mod auth/go.sum ./auth/
-COPY transcribe/go.mod transcribe/go.sum ./transcribe/
-COPY server/go.mod server/go.sum ./server/
-WORKDIR /src/server
+COPY go.mod go.sum ./
 RUN go mod download && go mod verify
 COPY . /src
 RUN CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /out/memoneo ./cmd/memoneo \
@@ -20,8 +16,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=builder /out/memoneo /app/memoneo
 COPY --from=builder /out/lib /app/lib
-COPY transcribe/scripts/download-models.sh /app/download-models.sh
-COPY server/entrypoint.sh /app/entrypoint.sh
+COPY scripts/download-models.sh /app/download-models.sh
+COPY scripts/entrypoint.sh /app/entrypoint.sh
 ENV PORT=8080 TRANSCRIBE_ENABLED=false LD_LIBRARY_PATH=/app/lib \
  DATA_DIR=/data \
  ASR_MODEL_DIR=/models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8 \

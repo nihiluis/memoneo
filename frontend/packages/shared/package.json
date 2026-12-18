@@ -14,7 +14,7 @@
   "scripts": {
     "build": "pnpm run openapi:types && tsc -p tsconfig.json",
     "preopenapi:types": "pnpm run openapi:copy",
-    "openapi:copy": "cd ../../../backend/api && GOCACHE=$PWD/.cache/go-build go tool swag init --v3.1 --parseInternal --instanceName api --outputTypes go,json --output docs && mv docs/api_docs.go docs/docs.go && mv docs/api_swagger.json docs/swagger.json && cp docs/swagger.json ../../frontend/packages/shared/openapi.json && cd ../auth && GOCACHE=$PWD/.cache/go-build go tool swag init --v3.1 --parseInternal --instanceName auth --outputTypes go,json --output docs && mv docs/auth_docs.go docs/docs.go && mv docs/auth_swagger.json docs/swagger.json && cp docs/swagger.json ../../frontend/packages/shared/auth-openapi.json",
+    "openapi:copy": "cd ../../../backend && sh scripts/generate-openapi.sh",
     "openapi:types": "openapi-typescript ./openapi.json -o ./src/openapi-types.ts && openapi-typescript ./auth-openapi.json -o ./src/auth-openapi-types.ts"
   },
   "dependencies": {
