@@ -1,48 +1,5 @@
 {
   "name": "@memoneo/api",
   "version": "1.0.1",
-  "description": "",
-  "main": "index.js",
-  "type": "module",
-  "packageManager": "pnpm@10.27.0",
-  "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
-    "check": "tsc --noEmit",
-    "test": "vitest run",
-    "changeset": "cd ../.. && pnpm changeset",
-    "changeset:status": "cd ../.. && pnpm changeset:status",
-    "changeset:version": "cd ../.. && pnpm changeset:version",
-    "openapi:download": "tsx src/scripts/download-openapi.ts",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
-  },
-  "pnpm": {
-    "overrides": {
-      "esbuild@<0.25.0": "^0.28.0"
-    }
-  },
-  "keywords": [],
-  "author": "",
-  "dependencies": {
-    "@elysia/openapi": "^1.4.17",
-    "@elysiajs/node": "^1.4.5",
-    "@sinclair/typebox": "^0.34.52",
-    "dotenv": "^18.0.10",
-    "drizzle-orm": "^0.45.4",
-    "elysia": "^1.4.32",
-    "jose": "^6.3.1",
-    "pino": "^10.4.0",
-    "postgres": "^4.3.0",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@changesets/cli": "^3.2.0",
-    "@types/node": "^24.19.5",
-    "drizzle-kit": "^0.31.11",
-    "tslib": "^2.9.1",
-    "tsx": "^4.23.16",
-    "typescript": "^6",
-    "vitest": "^5.1.2"
-  }
+  "private": true
 }

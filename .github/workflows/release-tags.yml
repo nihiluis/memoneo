@@ -30,6 +30,7 @@ jobs:
           declare -A packages=(
             ["api"]="backend/api/package.json"
             ["auth"]="backend/auth/package.json"
+            ["backend"]="backend/server/package.json"
             ["cli"]="frontend/apps/cli/package.json"
             ["app"]="frontend/apps/app/package.json"
             ["shared"]="frontend/packages/shared/package.json"

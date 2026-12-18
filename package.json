@@ -6,6 +6,7 @@
   "workspaces": [
     "backend/api",
     "backend/auth",
+    "backend/server",
     "frontend/apps/*",
     "frontend/packages/*"
   ],

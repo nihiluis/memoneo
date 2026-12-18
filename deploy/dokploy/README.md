@@ -1,13 +1,19 @@
 # Memoneo on Dokploy over Tailscale
 
-Use `compose.yaml` as a **raw Docker Compose** service. Web, API and auth use
-published GHCR images pinned to release versions. Both backend services connect
-to your external PostgreSQL database. A Tailscale sidecar automatically loads
+Use `compose.yaml` as a **raw Docker Compose** service. Web and the unified
+backend use published GHCR images pinned to release versions. The backend
+contains separate auth, notes and transcription modules and connects to your
+external PostgreSQL database. A Tailscale sidecar automatically loads
 its Serve configuration and proxies private HTTPS on port 443 to `web:80`.
 No container publishes a host port.
 
 In the service's **Environment** tab, use `.env.example` and fill in:
 
+- `BACKEND_IMAGE`: a published `ghcr.io/nihiluis/memoneo-backend:vX.Y.Z` image.
+  Build and release the new backend before deploying this Compose configuration.
+- `TRANSCRIBE_ENABLED`: `true` to enable transcription (defaults to `false`).
+  Model downloads and storage use the persistent `transcribe_models` and
+  `transcribe_data` volumes. Initial model setup can take several minutes.
 - `APP_ORIGIN`: the HTTPS origin assigned to your sidecar by Tailscale.
   Use the actual hostname from your deployment; the URLs below are placeholders.
 - `DATABASE_URL`: your existing database URL, including credentials and database
@@ -27,6 +33,7 @@ with the DNS name assigned by Tailscale:
 
 - Web: `https://memoneo.YOUR_TAILNET.ts.net`
 - Notes API: `https://memoneo.YOUR_TAILNET.ts.net/api`
+- Transcription (when enabled): `https://memoneo.YOUR_TAILNET.ts.net/transcribe`
 - Authentication: `https://memoneo.YOUR_TAILNET.ts.net/auth`
 
 If Tailscale assigns a different hostname because of a conflict, update
@@ -48,8 +55,11 @@ URLs in Settings take precedence; update them if you previously saved the old
 host URL. Auth uses host-only secure cookies. API and auth migrations run on
 startup, so use the intended Memoneo database and an authorized migration role.
 
-To update the app, change `WEB_IMAGE`, `API_IMAGE` or `AUTH_IMAGE` to another
+To update the app, change `WEB_IMAGE` or `BACKEND_IMAGE` to another
 published release and redeploy. `TAILSCALE_IMAGE` can override the pinned stable
 Tailscale image. Keep actual tailnet hostnames, private database addresses,
 database credentials and the signing key in Dokploy's environment settings
 and out of Git.
+
+Deploy a new web image together with this backend: the Nginx upstream is now
+`backend:8080`. Existing public `/auth/` and `/api/` URLs are preserved.

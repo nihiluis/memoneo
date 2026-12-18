@@ -1,4 +1,9 @@
-**/.cache/
-**/node_modules/
-**/dist/
-auth/auth
+**/.env
+**/.env.*
+!**/.env.example
+**/.cache
+**/node_modules
+**/data
+**/models
+**/app
+.git

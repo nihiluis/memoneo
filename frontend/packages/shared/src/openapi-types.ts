@@ -11,6 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Health check */
         get: operations["getHealth"];
         put?: never;
         post?: never;
@@ -20,15 +21,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/": {
+    "/note": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getIndex"];
-        put?: never;
+        get?: never;
+        /** Create or replace a note */
+        put: operations["putNote"];
         post?: never;
         delete?: never;
         options?: never;
@@ -43,25 +45,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** List the user's notes that are not archived */
         get: operations["getNotes"];
         put?: never;
         post?: never;
+        /** Delete notes */
         delete: operations["deleteNotes"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notes/ids": {
+    "/notes/archive": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getNotesIds"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Archive notes */
+        post: operations["postNotesArchive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -77,6 +82,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Create or replace several notes */
         post: operations["postNotesBulk"];
         delete?: never;
         options?: never;
@@ -84,15 +90,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/note": {
+    "/notes/ids": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put: operations["putNote"];
+        /** List the ids and titles of the user's notes that are not archived */
+        get: operations["getNotesIds"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -108,6 +115,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Update some fields of a note */
         put: operations["putNotesById"];
         post?: never;
         delete?: never;
@@ -129,23 +137,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** Archive or unarchive a note */
         patch: operations["patchNotesByIdArchive"];
-        trace?: never;
-    };
-    "/notes/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["postNotesArchive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/notes/{id}/file": {
@@ -156,6 +149,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Set the file location of a note */
         put: operations["putNotesByIdFile"];
         post?: never;
         delete?: never;
@@ -167,7 +161,76 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        "api.ArchiveInput": {
+            archived?: boolean;
+        };
+        "api.DeletedNoteResponse": {
+            id: string;
+        };
+        "api.ErrorResponse": {
+            message: string;
+        };
+        "api.IDsInput": {
+            ids: string[];
+        };
+        "api.NoteFileInput": {
+            /** Format: uuid */
+            note_id?: string;
+            path: string;
+            title: string;
+        };
+        "api.NoteFileResponse": {
+            note_id?: string;
+            path: string;
+            title: string;
+        };
+        "api.NoteIDResponse": {
+            id: string;
+            title: string;
+        };
+        "api.NoteInput": {
+            archived?: boolean;
+            body: string;
+            body_iv: string;
+            date: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: uuid */
+            user_id?: string;
+            version?: number;
+        };
+        "api.NoteResponse": {
+            archived: boolean;
+            body: string;
+            body_iv: string;
+            created_at: string;
+            date: string;
+            file?: components["schemas"]["api.NoteFileResponse"];
+            id: string;
+            title: string;
+            updated_at: string;
+            user_id: string;
+            version: number;
+        };
+        "api.NoteUpdateInput": {
+            archived?: boolean;
+            body?: string;
+            body_iv?: string;
+            date?: string;
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            /** Format: uuid */
+            user_id?: string;
+            version?: number;
+        };
+        "api.StatusResponse": {
+            /** @enum {string} */
+            status: "ok";
+        };
+    };
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -185,21 +248,70 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Response for status 200 */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @constant */
-                        status: "ok";
-                    };
+                    "application/json": components["schemas"]["api.StatusResponse"];
                 };
             };
         };
     };
-    getIndex: {
+    putNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Note */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["api.NoteInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.NoteResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description The note belongs to another user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+        };
+    };
+    getNotes: {
         parameters: {
             query?: never;
             header?: never;
@@ -208,54 +320,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Response for status 200 */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @constant */
-                        status: "ok";
-                    };
+                    "application/json": components["schemas"]["api.NoteResponse"][];
                 };
             };
-        };
-    };
-    getNotes: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Response for status 200 */
-            200: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        user_id: string;
-                        title: string;
-                        body: string;
-                        body_iv: string;
-                        date: string;
-                        archived: boolean;
-                        version: number;
-                        created_at: string;
-                        updated_at: string;
-                        file?: {
-                            note_id?: string;
-                            title: string;
-                            path: string;
-                        };
-                    }[];
+                    "application/json": components["schemas"]["api.ErrorResponse"];
                 };
             };
         };
@@ -263,363 +343,42 @@ export interface operations {
     deleteNotes: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
+        /** @description Note ids */
         requestBody: {
             content: {
-                "application/json": {
-                    ids: string[];
-                };
-                "application/x-www-form-urlencoded": {
-                    ids: string[];
-                };
-                "multipart/form-data": {
-                    ids: string[];
-                };
+                "application/json": components["schemas"]["api.IDsInput"];
             };
         };
         responses: {
-            /** @description Response for status 200 */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                    }[];
+                    "application/json": components["schemas"]["api.DeletedNoteResponse"][];
                 };
             };
-        };
-    };
-    getNotesIds: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Response for status 200 */
-            200: {
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        title: string;
-                    }[];
+                    "application/json": components["schemas"]["api.ErrorResponse"];
                 };
             };
-        };
-    };
-    postNotesBulk: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    id: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title: string;
-                    body: string;
-                    body_iv: string;
-                    date: string;
-                    archived?: boolean;
-                    version?: number;
-                }[];
-                "application/x-www-form-urlencoded": {
-                    /** Format: uuid */
-                    id: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title: string;
-                    body: string;
-                    body_iv: string;
-                    date: string;
-                    archived?: boolean;
-                    version?: number;
-                }[];
-                "multipart/form-data": {
-                    /** Format: uuid */
-                    id: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title: string;
-                    body: string;
-                    body_iv: string;
-                    date: string;
-                    archived?: boolean;
-                    version?: number;
-                }[];
-            };
-        };
-        responses: {
-            /** @description Response for status 200 */
-            200: {
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        user_id: string;
-                        title: string;
-                        body: string;
-                        body_iv: string;
-                        date: string;
-                        archived: boolean;
-                        version: number;
-                        created_at: string;
-                        updated_at: string;
-                        file?: {
-                            note_id?: string;
-                            title: string;
-                            path: string;
-                        };
-                    }[];
-                };
-            };
-        };
-    };
-    putNote: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    id: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title: string;
-                    body: string;
-                    body_iv: string;
-                    date: string;
-                    archived?: boolean;
-                    version?: number;
-                };
-                "application/x-www-form-urlencoded": {
-                    /** Format: uuid */
-                    id: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title: string;
-                    body: string;
-                    body_iv: string;
-                    date: string;
-                    archived?: boolean;
-                    version?: number;
-                };
-                "multipart/form-data": {
-                    /** Format: uuid */
-                    id: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title: string;
-                    body: string;
-                    body_iv: string;
-                    date: string;
-                    archived?: boolean;
-                    version?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Response for status 200 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        id: string;
-                        user_id: string;
-                        title: string;
-                        body: string;
-                        body_iv: string;
-                        date: string;
-                        archived: boolean;
-                        version: number;
-                        created_at: string;
-                        updated_at: string;
-                        file?: {
-                            note_id?: string;
-                            title: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    putNotesById: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** Format: uuid */
-                    id?: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title?: string;
-                    body?: string;
-                    body_iv?: string;
-                    date?: string;
-                    archived?: boolean;
-                    version?: number;
-                };
-                "application/x-www-form-urlencoded": {
-                    /** Format: uuid */
-                    id?: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title?: string;
-                    body?: string;
-                    body_iv?: string;
-                    date?: string;
-                    archived?: boolean;
-                    version?: number;
-                };
-                "multipart/form-data": {
-                    /** Format: uuid */
-                    id?: string;
-                    /** Format: uuid */
-                    user_id?: string;
-                    title?: string;
-                    body?: string;
-                    body_iv?: string;
-                    date?: string;
-                    archived?: boolean;
-                    version?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Response for status 200 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        id: string;
-                        user_id: string;
-                        title: string;
-                        body: string;
-                        body_iv: string;
-                        date: string;
-                        archived: boolean;
-                        version: number;
-                        created_at: string;
-                        updated_at: string;
-                        file?: {
-                            note_id?: string;
-                            title: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-            /** @description Response for status 404 */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    type: unknown;
-                };
-            };
-        };
-    };
-    patchNotesByIdArchive: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    archived?: boolean;
-                };
-                "application/x-www-form-urlencoded": {
-                    archived?: boolean;
-                };
-                "multipart/form-data": {
-                    archived?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Response for status 200 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        id: string;
-                        user_id: string;
-                        title: string;
-                        body: string;
-                        body_iv: string;
-                        date: string;
-                        archived: boolean;
-                        version: number;
-                        created_at: string;
-                        updated_at: string;
-                        file?: {
-                            note_id?: string;
-                            title: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-            /** @description Response for status 404 */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    type: unknown;
+                    "application/json": components["schemas"]["api.ErrorResponse"];
                 };
             };
         };
@@ -627,35 +386,224 @@ export interface operations {
     postNotesArchive: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
+        /** @description Note ids */
         requestBody: {
             content: {
-                "application/json": {
-                    ids: string[];
-                };
-                "application/x-www-form-urlencoded": {
-                    ids: string[];
-                };
-                "multipart/form-data": {
-                    ids: string[];
-                };
+                "application/json": components["schemas"]["api.IDsInput"];
             };
         };
         responses: {
-            /** @description Response for status 200 */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                    }[];
+                    "application/json": components["schemas"]["api.DeletedNoteResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+        };
+    };
+    postNotesBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Notes */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["api.NoteInput"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.NoteResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+        };
+    };
+    getNotesIds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.NoteIDResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+        };
+    };
+    putNotesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Note id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Fields to update */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["api.NoteUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.NoteResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+        };
+    };
+    patchNotesByIdArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Note id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Archived state, defaults to true */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["api.ArchiveInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.NoteResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
                 };
             };
         };
@@ -663,57 +611,54 @@ export interface operations {
     putNotesByIdFile: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string;
-            };
+            header?: never;
             path: {
+                /** @description Note id */
                 id: string;
             };
             cookie?: never;
         };
+        /** @description File data */
         requestBody: {
             content: {
-                "application/json": {
-                    title: string;
-                    path: string;
-                    /** Format: uuid */
-                    note_id?: string;
-                };
-                "application/x-www-form-urlencoded": {
-                    title: string;
-                    path: string;
-                    /** Format: uuid */
-                    note_id?: string;
-                };
-                "multipart/form-data": {
-                    title: string;
-                    path: string;
-                    /** Format: uuid */
-                    note_id?: string;
-                };
+                "application/json": components["schemas"]["api.NoteFileInput"];
             };
         };
         responses: {
-            /** @description Response for status 200 */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        note_id?: string;
-                        title: string;
-                        path: string;
-                    };
+                    "application/json": components["schemas"]["api.NoteFileResponse"];
                 };
             };
-            /** @description Response for status 404 */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    type: unknown;
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
                 };
             };
         };

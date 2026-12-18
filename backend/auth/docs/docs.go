@@ -4,7 +4,7 @@ package docs
 
 import "github.com/swaggo/swag/v2"
 
-const docTemplate = `{
+const docTemplateauth = `{
     "schemes": {{ marshal .Schemes }},
     "components": {
         "schemas": {
@@ -634,17 +634,17 @@ const docTemplate = `{
     ]
 }`
 
-// SwaggerInfo holds exported Swagger Info so clients can modify it
-var SwaggerInfo = &swag.Spec{
+// SwaggerInfoauth holds exported Swagger Info so clients can modify it
+var SwaggerInfoauth = &swag.Spec{
 	Version:          "0.0.0",
 	Title:            "Memoneo Auth API",
 	Description:      "Memoneo authentication and encrypted key API.",
-	InfoInstanceName: "swagger",
-	SwaggerTemplate:  docTemplate,
+	InfoInstanceName: "auth",
+	SwaggerTemplate:  docTemplateauth,
 	LeftDelim:        "{{",
 	RightDelim:       "}}",
 }
 
 func init() {
-	swag.Register(SwaggerInfo.InstanceName(), SwaggerInfo)
+	swag.Register(SwaggerInfoauth.InstanceName(), SwaggerInfoauth)
 }

@@ -1,4 +1,45 @@
-version: "3"
+services:
+  postgres_data:
+    image: ${POSTGRES_IMAGE:-postgres}
+    environment:
+      POSTGRES_DB: ${DATA_DB_NAME:-memoneo}
+      POSTGRES_USER: ${DATA_DB_USER:-memoneo}
+      POSTGRES_PASSWORD: ${DATA_DB_PASSWORD:?Set DATA_DB_PASSWORD}
+    volumes:
+      - memoneo2_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+    depends_on:
+      postgres_data:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DB_HOST: postgres_data
+      DB_PORT: "5432"
+      DB_STORE: ${DATA_DB_NAME:-memoneo}
+      DB_USER: ${DATA_DB_USER:-memoneo}
+      DB_PASSWORD: ${DATA_DB_PASSWORD:?Set DATA_DB_PASSWORD}
+      AUTH_JWT_SIGNING_KEY: ${AUTH_JWT_SIGNING_KEY:?Set AUTH_JWT_SIGNING_KEY}
+      AUTH_TOKEN_TTL: ${AUTH_TOKEN_TTL:-72h}
+      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-memoneo-auth}
+      AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-memoneo}
+      ALLOW_ORIGINS: ${API_ALLOW_ORIGINS:-http://localhost:8081|http://localhost:8080}
+      TRANSCRIBE_ENABLED: ${TRANSCRIBE_ENABLED:-false}
+    ports:
+      - "8080:8080"
+    volumes:
+      - transcribe_data:/data
+      - transcribe_models:/models
+    labels:
+      - docker-volume-backup.stop-during-backup=true
+    restart: unless-stopped
 
 volumes:
   memoneo2_data:
@@ -6,124 +47,3 @@ volumes:
     name: memoneo2_data
   transcribe_data:
   transcribe_models:
-
-networks:
-  net:
-    driver: bridge
-  traefik:
-    external:
-      name: traefik_net
-
-services:
-  postgres_data:
-    image: postgres
-    volumes:
-      - memoneo2_data:/var/lib/postgresql/data
-    environment:
-      POSTGRES_DB: ${DATA_DB_NAME}
-      POSTGRES_USER: ${DATA_DB_USER}
-      POSTGRES_PASSWORD: ${DATA_DB_PASSWORD}
-    networks:
-      - net
-    ports:
-      - "5433:5432"
-
-  auth:
-    build:
-      context: .
-      dockerfile: ./auth/Dockerfile
-    container_name: auth
-    depends_on:
-      - postgres_data
-    networks:
-      - net
-      - traefik
-    labels:
-      - docker-volume-backup.stop-during-backup=true
-      - "traefik.enable=true"
-      - "traefik.http.routers.memoauth.rule=Host(`auth.memoneo2.yourdomain.com`)"
-      - "traefik.http.routers.memoauth.entrypoints=https"
-      - "traefik.http.routers.memoauth.tls=true"
-      - "traefik.docker.network=traefik_net"
-      - "traefik.http.routers.memoauth.tls.certresolver=myresolver"
-    environment:
-      - ALLOW_ORIGINS=https://localhost:3000|http://localhost:8080|http://localhost:8081|https://web.memoneo2.yourdomain.com
-      - PORT=8089
-      - DB_HOST=postgres_data
-      - DB_PORT=5432
-      - DB_STORE=${DATA_DB_NAME}
-      - DB_USER=${DATA_DB_USER}
-      - DB_PASSWORD=${DATA_DB_PASSWORD}
-      - AUTH_COOKIE_DOMAIN=yourdomain.com
-      - AUTH_JWT_KID=${AUTH_KID}
-      - AUTH_TOKEN_TTL=${AUTH_TOKEN_TTL:-72h}
-      - AUTH_JWT_ISSUER=${AUTH_JWT_ISSUER}
-      - AUTH_JWT_AUDIENCE=${AUTH_JWT_AUDIENCE}
-      - AUTH_JWT_SIGNING_KEY=${AUTH_JWT_SIGNING_KEY}
-    ports:
-      - "5002:8089"
-    restart: unless-stopped
-
-  api:
-    build:
-      context: ./api
-      dockerfile: ./Dockerfile
-    container_name: api
-    depends_on:
-      - postgres_data
-      - auth
-    networks:
-      - net
-      - traefik
-    labels:
-      - docker-volume-backup.stop-during-backup=true
-      - "traefik.enable=true"
-      - "traefik.http.routers.memoapi.rule=Host(`api.memoneo2.yourdomain.com`)"
-      - "traefik.http.routers.memoapi.entrypoints=https"
-      - "traefik.http.routers.memoapi.tls=true"
-      - "traefik.docker.network=traefik_net"
-      - "traefik.http.routers.memoapi.tls.certresolver=myresolver"
-    environment:
-      - ALLOW_ORIGINS=${API_ALLOW_ORIGINS:-http://localhost:8081|http://localhost:8080|https://web.memoneo2.yourdomain.com}
-      - PORT=8073
-      - AUTH_API_URL=http://auth:8089
-      - AUTH_JWT_ISSUER=${AUTH_JWT_ISSUER}
-      - AUTH_JWT_AUDIENCE=${AUTH_JWT_AUDIENCE}
-      - DB_HOST=postgres_data
-      - DB_PORT=5432
-      - DB_STORE=${DATA_DB_NAME}
-      - DB_USER=${DATA_DB_USER}
-      - DB_PASSWORD=${DATA_DB_PASSWORD}
-    ports:
-      - "5013:8073"
-    restart: unless-stopped
-
-  transcribe:
-    build:
-      context: ./transcribe
-      dockerfile: ./Dockerfile
-    container_name: transcribe
-    depends_on:
-      - auth
-    networks:
-      - net
-      - traefik
-    volumes:
-      - transcribe_data:/data
-      - transcribe_models:/models
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.memotranscribe.rule=Host(`transcribe.memoneo2.yourdomain.com`)"
-      - "traefik.http.routers.memotranscribe.entrypoints=https"
-      - "traefik.http.routers.memotranscribe.tls=true"
-      - "traefik.docker.network=traefik_net"
-      - "traefik.http.routers.memotranscribe.tls.certresolver=myresolver"
-    environment:
-      - ALLOW_ORIGINS=${API_ALLOW_ORIGINS:-http://localhost:8081|http://localhost:8080|https://web.memoneo2.yourdomain.com}
-      - PORT=8075
-      - AUTH_API_URL=http://auth:8089
-      - AUTH_JWT_ISSUER=${AUTH_JWT_ISSUER}
-      - AUTH_JWT_AUDIENCE=${AUTH_JWT_AUDIENCE}
-    ports:
-      - "5015:8075"
-    restart: unless-stopped

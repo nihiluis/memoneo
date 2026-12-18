@@ -1,10 +1,8 @@
 # Memoneo API
 
-TypeScript REST API for encrypted notes.
+Go REST API for encrypted notes.
 
 Runtime dependencies:
-- Node.js
-- pnpm
 - Postgres
 - Auth service JWKS endpoint
 
@@ -16,15 +14,34 @@ Endpoints:
 - `PUT /note`
 - `PUT /notes/:id`
 - `PATCH /notes/:id/archive`
+- `POST /notes/archive`
 - `DELETE /notes`
 - `PUT /notes/:id/file`
-- `GET /openapi`
+- `GET /swagger/index.html`
+
+Run locally with `go run .`; settings are read from `.env` (see `.env.example`).
 
 Database:
+
+Migrations run automatically during service startup. Add schema changes in
+`internal/migrations` using Bun's migration registry. The API shares its
+database with the auth service, so it tracks its migrations in
+`api_bun_migrations`.
+
+Tests:
 ```bash
-pnpm db:generate
-pnpm db:migrate
+go test ./...
+# Also run the tests that need Postgres. They truncate the notes table.
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/memoneo_test?sslmode=disable go test ./...
 ```
+
+OpenAPI:
+
+The spec is generated from the handler annotations into `docs/`:
+```bash
+go tool swag init --v3.1 --parseInternal --outputTypes go,json --output docs
+```
+`pnpm build` in `frontend/packages/shared` regenerates it and the client types.
 
 Browser connections:
 

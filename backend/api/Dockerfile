@@ -1,25 +1,26 @@
-FROM node:24-slim
+FROM golang:1.27.5 AS builder
 
-# Set working directory
-WORKDIR /app
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download && go mod verify
 
-RUN corepack enable
-
-# Copy package files
-COPY package.json pnpm-lock.yaml ./
-
-# Install dependencies
-RUN pnpm install --frozen-lockfile
-
-# Copy the rest of the application
 COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/app .
 
-# Set environment variables
-ENV NODE_ENV=production
-ENV PORT=3000
+FROM debian:bookworm-slim
 
-# Expose the port the app runs on
-EXPOSE 3000
+# Needed for TLS connections to an external Postgres or auth service.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
-# Start the application
-CMD ["pnpm", "start"]
+RUN groupadd app && useradd -m -g app -l app
+
+WORKDIR /app
+COPY --from=builder /out/app /app/app
+
+ENV PORT=8073
+
+USER app
+EXPOSE 8073
+CMD ["/app/app"]

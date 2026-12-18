@@ -91,7 +91,10 @@ func (r *Runner) Run(ctx context.Context) {
 		r.logger.Zap.Infow("Resumed queued jobs", "count", len(ids))
 	}
 
-	go r.cleanupLoop(ctx)
+	cleanupCtx, cancelCleanup := context.WithCancel(ctx)
+	cleanupDone := make(chan struct{})
+	go func() { defer close(cleanupDone); r.cleanupLoop(cleanupCtx) }()
+	defer func() { cancelCleanup(); <-cleanupDone }()
 
 	for {
 		select {

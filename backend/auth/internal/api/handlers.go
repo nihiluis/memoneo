@@ -141,7 +141,7 @@ func (api *API) AddHandlers(s *archhttp.EchoServer) {
 	enckeyGroup.GET("", api.getEnckey)
 	enckeyGroup.POST("/save", api.saveEnckey)
 
-	s.Echo.GET("/swagger/*", echoSwagger.WrapHandler)
+	s.Echo.GET("/swagger/*", echoSwagger.EchoWrapHandlerV3(echoSwagger.InstanceName("auth")))
 }
 
 // LoginRequestBody is the JSON body of a request to the login handler.

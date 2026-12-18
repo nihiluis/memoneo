@@ -14,9 +14,12 @@ Memoneo is a self-hosted notes stack with:
 - [Memoneo app](./frontend/apps/app/README.md) - Android and web apps for editing notes, recording voice notes, and encrypted sync
 - `@memoneo/shared` - shared frontend package used by the app and CLI
 
-### Backend services
+### Backend deployment
 
-- [Memoneo API](./backend/api/README.md) - note API and releaseable backend service
+[Unified backend](./backend/README.md): one binary and container for auth, notes,
+and optional transcription. The domains remain separate Go modules.
+
+- [Memoneo API](./backend/api/README.md) - notes and sync module
 - [Memoneo auth](./backend/auth/README.md) - authentication and authorization service
 
 ## Demo
@@ -43,13 +46,15 @@ Releaseable packages:
 
 - `@memoneo/api`
 - `@memoneo/auth`
+- `@memoneo/backend`
 - `@memoneo/cli`
 - `@memoneo/app`
 - `@memoneo/shared`
 
 Published artifacts:
 
-- `api`: release tarball and GHCR image
+- `backend`: unified GHCR image and release tarball
+- `api`: standalone release tarball and GHCR image
 - `auth`: release tarball, binary, and GHCR image
 - `cli`: standalone binaries for Linux, macOS, and Windows
 - `app`: Android APK
@@ -60,12 +65,21 @@ Recommended checks before merging releaseable work:
 
 ```sh
 cd backend/api
-pnpm test
-pnpm check
+go test ./...
+go build .
 
 cd ../auth
 go test ./...
 go build .
+
+cd ../transcribe
+go test ./...
+go vet ./...
+
+cd ../server
+go test ./...
+go vet ./...
+go build ./cmd/memoneo
 
 cd ../../frontend
 pnpm test

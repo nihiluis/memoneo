@@ -1,7 +1,8 @@
 # Web container releases
 
 The web image contains the Expo web export and Nginx. It serves on port 80 and
-proxies `/api` to `api:8073` and `/auth` to `auth:8089` on its container network.
+proxies `/api/`, `/auth/` and `/transcribe/` to the corresponding prefixes on
+`backend:8080` on its container network. Deploy it with the unified backend.
 Backend URLs default to the browser's current origin, including any port.
 Explicit build configuration and URLs saved in Settings take precedence.
 
