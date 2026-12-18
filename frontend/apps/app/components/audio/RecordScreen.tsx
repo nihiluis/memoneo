@@ -18,7 +18,12 @@ import { useMutation } from "@tanstack/react-query"
 import { createLocalNote } from "@/lib/notes/local"
 
 export default function RecordScreen() {
-  const { recordId } = useLocalSearchParams()
+  const { recordId } = useLocalSearchParams<{ recordId?: string }>()
+  // Remount per record so state starts fresh instead of being reset in an effect.
+  return <RecordScreenContent key={recordId ?? ""} recordId={recordId} />
+}
+
+function RecordScreenContent({ recordId }: { recordId?: string }) {
   const [metadata, setMetadata] = useState<RecordFileMetadata | null>(null)
   const [recordFileData, setRecordFileData] =
     useState<RecordFileDataWithMetadata | null>(null)
@@ -30,13 +35,9 @@ export default function RecordScreen() {
     metadata?.transcribe.text.length > 0
 
   useEffect(() => {
-    if (!recordId) {
-      setRecordFileData(null)
-      setMetadata(null)
-      return
-    }
+    if (!recordId) return
 
-    getRecordMetadata(recordId as string).then(fileData => {
+    getRecordMetadata(recordId).then(fileData => {
       setRecordFileData(fileData)
       setMetadata(fileData.metadata)
     })
@@ -52,7 +53,6 @@ export default function RecordScreen() {
     }
 
     try {
-      console.log("Sharing audio file", recordFileData.uri)
       await shareAsync(recordFileData.uri, {
         mimeType: "audio/mpeg",
         dialogTitle: "Open audio file",
@@ -103,7 +103,6 @@ export default function RecordScreen() {
       try {
         const finalResult = await pollTranscription(id)
 
-        console.log("transcribe finalResult", finalResult)
         await syncMetadata(recordFileData.uri, {
           transcribe: {
             id,

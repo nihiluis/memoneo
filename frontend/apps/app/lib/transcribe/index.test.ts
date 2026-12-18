@@ -8,11 +8,21 @@ vi.mock("axios", () => ({
   },
 }))
 
+vi.mock("@/constants/env", () => ({
+  API_BASE_URL: "https://api.test",
+  TRANSCRIBE_BASE_URL: "https://transcribe.test",
+}))
+
+vi.mock("../auth/state", () => ({
+  getStoredToken: vi.fn().mockResolvedValue("token-1"),
+}))
+
 const mockedAxios = vi.mocked(axios)
 
 describe("transcribe api", () => {
   beforeEach(() => {
-    vi.stubEnv("EXPO_PUBLIC_TRANSCRIBE_BASE_URL", "https://transcribe.test")
+    mockedAxios.get.mockReset()
+    mockedAxios.post.mockReset()
   })
 
   it("queues a transcription and returns the server id", async () => {
@@ -31,7 +41,10 @@ describe("transcribe api", () => {
     expect(mockedAxios.post).toHaveBeenCalledWith(
       "https://transcribe.test/transcribe/existing-id",
       expect.any(FormData),
-      expect.objectContaining({ timeout: 1000 })
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer token-1" }),
+        timeout: 120000,
+      })
     )
   })
 
@@ -50,5 +63,18 @@ describe("transcribe api", () => {
       status: "COMPLETED",
       text: "Transcript",
     })
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      "https://transcribe.test/transcribe/job-1",
+      expect.objectContaining({ headers: { Authorization: "Bearer token-1" } })
+    )
+  })
+
+  it("refuses to transcribe without a login", async () => {
+    const { getStoredToken } = await import("../auth/state")
+    vi.mocked(getStoredToken).mockResolvedValueOnce(null)
+    const { getTranscription } = await import("./index")
+
+    await expect(getTranscription("job-1")).rejects.toThrow("Log in")
+    expect(mockedAxios.get).not.toHaveBeenCalled()
   })
 })

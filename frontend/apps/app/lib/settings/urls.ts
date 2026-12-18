@@ -1,4 +1,4 @@
-import { API_BASE_URL, AUTH_BASE_URL } from "@/constants/env"
+import { API_BASE_URL, AUTH_BASE_URL, TRANSCRIBE_BASE_URL } from "@/constants/env"
 
 export type BackendUrls = { apiUrl: string; authUrl: string }
 const STORAGE_KEY = "memoneo.backend-urls"
@@ -51,4 +51,18 @@ export function getAuthUrl(path: string) {
 
 export function getApiUrl(path: string) {
   return `${getBackendUrls().apiUrl.replace(/\/+$/, "")}${path}`
+}
+
+// Without an explicit URL the transcribe service is expected on the API's host,
+// where the web server proxies /transcribe/ to it.
+export function getTranscribeUrl(path: string) {
+  let base = TRANSCRIBE_BASE_URL ?? ""
+  if (!base) {
+    try {
+      base = new URL(getBackendUrls().apiUrl).origin
+    } catch {
+      base = ""
+    }
+  }
+  return `${base.replace(/\/+$/, "")}${path}`
 }

@@ -2,7 +2,7 @@ import type { Note } from "@memoneo/shared"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { Platform } from "../../test/mocks/react-native"
-import { testingLibrary } from "../../test/react-native-testing"
+import { getAllByType, testingLibrary } from "../../test/react-native-testing"
 
 vi.doMock("lucide-react-native", () => ({
   ChevronDown: () => null,
@@ -16,10 +16,10 @@ const { fireEvent, render } = testingLibrary
 
 const note = { id: "note-1", title: "My note" } as Note
 
-function renderRow() {
+async function renderRow() {
   const onSelectNote = vi.fn()
   const onOpenNoteOptions = vi.fn()
-  const result = render(
+  const result = await render(
     <NoteTreeRow
       expanded={false}
       item={{ kind: "note", id: note.id, depth: 0, note }}
@@ -39,10 +39,10 @@ afterEach(() => {
 })
 
 describe("NoteTreeRow", () => {
-  it("keeps web selection and options as independent sibling buttons", () => {
+  it("keeps web selection and options as independent sibling buttons", async () => {
     Platform.OS = "web"
-    const { result, onSelectNote, onOpenNoteOptions } = renderRow()
-    const buttons = result.UNSAFE_getAllByType("Pressable")
+    const { result, onSelectNote, onOpenNoteOptions } = await renderRow()
+    const buttons = getAllByType(result, "Pressable")
 
     expect(buttons).toHaveLength(2)
     for (const button of buttons) {
@@ -52,20 +52,20 @@ describe("NoteTreeRow", () => {
         ancestor = ancestor.parent
       }
     }
-    fireEvent.press(result.getByLabelText("Options for My note"))
+    await fireEvent.press(result.getByLabelText("Options for My note"))
     expect(onOpenNoteOptions).toHaveBeenCalledWith(note)
     expect(onSelectNote).not.toHaveBeenCalled()
 
-    fireEvent.press(result.getByLabelText("My note"))
+    await fireEvent.press(result.getByLabelText("My note"))
     expect(onSelectNote).toHaveBeenCalledWith(note.id)
     expect(onOpenNoteOptions).toHaveBeenCalledOnce()
   })
 
-  it("preserves native long press for note options", () => {
-    const { result, onSelectNote, onOpenNoteOptions } = renderRow()
+  it("preserves native long press for note options", async () => {
+    const { result, onSelectNote, onOpenNoteOptions } = await renderRow()
 
-    expect(result.UNSAFE_getAllByType("Pressable")).toHaveLength(1)
-    fireEvent(result.getByLabelText("My note"), "longPress")
+    expect(getAllByType(result, "Pressable")).toHaveLength(1)
+    await fireEvent(result.getByLabelText("My note"), "longPress")
     expect(onOpenNoteOptions).toHaveBeenCalledWith(note)
     expect(onSelectNote).not.toHaveBeenCalled()
   })

@@ -24,18 +24,18 @@ const { selectedNoteIdAtom, selectedFolderIdAtom } = await import("@/lib/notes/s
 const { render, act } = testingLibrary
 
 describe("web note URLs", () => {
-  it("restores selection from the URL, writes selections, and follows history", () => {
+  it("restores selection from the URL, writes selections, and follows history", async () => {
     const store = createStore()
-    const result = render(<Provider store={store}><NoteSelector /></Provider>)
+    const result = await render(<Provider store={store}><NoteSelector /></Provider>)
     expect(store.get(selectedNoteIdAtom)).toBe("note-1")
     expect(store.get(selectedFolderIdAtom)).toBe("Diary/2024")
-    act(() => store.set(selectedNoteIdAtom, "note-2"))
+    await act(() => store.set(selectedNoteIdAtom, "note-2"))
     expect(setParams).toHaveBeenCalledWith({ note: "note-2" })
     routeNote = "note-2"
-    result.rerender(<Provider store={store}><NoteSelector /></Provider>)
+    await result.rerender(<Provider store={store}><NoteSelector /></Provider>)
     routeNote = "note-1"
-    result.rerender(<Provider store={store}><NoteSelector /></Provider>)
+    await result.rerender(<Provider store={store}><NoteSelector /></Provider>)
     expect(store.get(selectedNoteIdAtom)).toBe("note-1")
-    result.unmount()
+    await result.unmount()
   })
 })

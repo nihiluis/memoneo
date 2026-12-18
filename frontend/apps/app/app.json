@@ -35,7 +35,10 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#09090b"
+          }
         }
       ],
       [
@@ -47,10 +50,15 @@
       [
         "react-native-permissions",
         {
-          // Add setup_permissions to your Podfile (see iOS setup - steps 1, 2 and 3)
           "iosPermissions": []
         }
-      ]
+      ],
+      "expo-font",
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-status-bar",
+      "expo-web-browser",
+      "./plugins/withAndroidTheme"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router"
 import { ArrowLeft } from "lucide-react-native"
 import { Pressable, ScrollView, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { SafeAreaView } from "@/components/ui/SafeAreaView"
 
 import { MText } from "@/components/reusables/MText"
 import { BackendSettings } from "@/components/settings/BackendSettings"

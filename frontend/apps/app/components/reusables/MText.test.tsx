@@ -7,8 +7,8 @@ const { MText, TextClassContext } = await import("./MText")
 const { render } = testingLibrary
 
 describe("MText", () => {
-  it("merges default, context, and explicit class names", () => {
-    const result = render(
+  it("merges default, context, and explicit class names", async () => {
+    const result = await render(
       <TextClassContext.Provider value="font-semibold text-red-500">
         <MText className="text-blue-500">Label</MText>
       </TextClassContext.Provider>

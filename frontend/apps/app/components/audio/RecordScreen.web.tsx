@@ -19,6 +19,11 @@ import { MText } from "@/components/reusables/MText"
 
 export default function RecordScreen() {
   const { recordId } = useLocalSearchParams<{ recordId: string }>()
+  // Remount per record so state starts fresh instead of being reset in an effect.
+  return <RecordScreenContent key={recordId} recordId={recordId} />
+}
+
+function RecordScreenContent({ recordId }: { recordId: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const [record, setRecord] = useState<RecordFileDataWithMetadata | null>(null)
@@ -28,9 +33,6 @@ export default function RecordScreen() {
   useEffect(() => {
     let cancelled = false
     let uri: string | undefined
-    setRecord(null)
-    setError("")
-    setSaved(false)
     void getRecordMetadata(recordId)
       .then(value => {
         uri = value.uri
@@ -55,7 +57,7 @@ export default function RecordScreen() {
       const queued = { transcribe: { id, status: "QUEUED" as const, text: "" } }
       await updateMetadata(record.filename, queued)
       setRecord({ ...record, metadata: queued })
-      const result = await pollTranscription(id, 120)
+      const result = await pollTranscription(id)
       const metadata = {
         transcribe: { id, status: result.status, text: result.text ?? "" },
       }

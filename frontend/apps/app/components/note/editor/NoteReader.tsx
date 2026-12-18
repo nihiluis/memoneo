@@ -78,12 +78,6 @@ export function NoteReader() {
       return { kind: "updated" as const, note: updatedNote, draft }
     },
     onSuccess: result => {
-      console.log("NoteReader save success", {
-        kind: result.kind,
-        noteId: result.note.id,
-        title: result.note.title,
-        body: result.note.body,
-      })
       upsertNoteInLocalQueryCache(queryClient, result.note)
 
       if (result.kind === "created") {
@@ -128,11 +122,6 @@ export function NoteReader() {
       title: titleRef.current,
       body: bodyRef.current,
     }
-    console.log("NoteReader save", {
-      noteId: draft.noteId,
-      title: draft.title,
-      body: draft.body,
-    })
     saveNoteMutation.mutate({ note: currentNote, draft })
   }, [saveNoteMutation])
 

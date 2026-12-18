@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from "react"
+
+import { useAtomValue } from "jotai"
+
+import { Alert } from "@/lib/alert"
+import { isAuthenticatedAtom } from "@/lib/auth/state"
+import { transcribe } from "@/lib/transcribe"
+
+export type DictationStatus = "idle" | "recording" | "transcribing"
+
+type Recording = { recorder: MediaRecorder; chunks: Blob[] }
+
+function stopRecording({ recorder }: Recording) {
+  if (recorder.state !== "inactive") recorder.stop()
+  recorder.stream.getTracks().forEach(track => track.stop())
+}
+
+/**
+ * Records a voice memo and turns it into text with the transcription server.
+ * `stop` resolves to the text, or undefined when there is none or the
+ * dictation was cancelled meanwhile. Transcribing needs a login, so
+ * `available` is false while logged out.
+ */
+export function useDictation() {
+  const available = useAtomValue(isAuthenticatedAtom)
+  const recording = useRef<Recording | null>(null)
+  const [status, setStatus] = useState<DictationStatus>("idle")
+  // Bumped to drop a transcription in progress.
+  const session = useRef(0)
+
+  useEffect(
+    () => () => {
+      session.current++
+      if (recording.current) stopRecording(recording.current)
+    },
+    []
+  )
+
+  async function start() {
+    try {
+      if (
+        !navigator.mediaDevices?.getUserMedia ||
+        typeof MediaRecorder === "undefined"
+      ) {
+        throw new Error(
+          "Dictation requires a supported browser and HTTPS (or localhost)."
+        )
+      }
+      const media = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mimeType = [
+        "audio/webm;codecs=opus",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+      ].find(type => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(
+        media,
+        mimeType ? { mimeType } : undefined
+      )
+      const chunks: Blob[] = []
+      recorder.ondataavailable = event => {
+        if (event.data.size) chunks.push(event.data)
+      }
+      recording.current = { recorder, chunks }
+      recorder.start()
+      setStatus("recording")
+    } catch (error) {
+      Alert.alert("Recording failed", String(error))
+    }
+  }
+
+  async function stop(): Promise<string | undefined> {
+    const active = recording.current
+    if (!active) return
+    recording.current = null
+    const current = ++session.current
+    setStatus("transcribing")
+    // The last chunk arrives before the stop event.
+    const stopped = new Promise(resolve =>
+      active.recorder.addEventListener("stop", resolve, { once: true })
+    )
+    stopRecording(active)
+    await stopped
+    const uri = URL.createObjectURL(
+      new Blob(active.chunks, { type: active.recorder.mimeType })
+    )
+    try {
+      const text = await transcribe(uri)
+      return current === session.current ? text : undefined
+    } catch (error) {
+      if (current === session.current) {
+        Alert.alert("Transcription failed", String(error))
+      }
+    } finally {
+      if (current === session.current) setStatus("idle")
+      URL.revokeObjectURL(uri)
+    }
+  }
+
+  async function cancel() {
+    session.current++
+    setStatus("idle")
+    if (recording.current) stopRecording(recording.current)
+    recording.current = null
+  }
+
+  return { available, status, start, stop, cancel }
+}

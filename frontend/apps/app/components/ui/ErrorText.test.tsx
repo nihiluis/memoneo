@@ -7,8 +7,8 @@ const { ErrorText } = await import("./ErrorText")
 const { render } = testingLibrary
 
 describe("ErrorText", () => {
-  it("renders destructive text with custom classes preserved", () => {
-    const result = render(<ErrorText className="mt-2">Required</ErrorText>)
+  it("renders destructive text with custom classes preserved", async () => {
+    const result = await render(<ErrorText className="mt-2">Required</ErrorText>)
 
     const text = result.getByText("Required")
     expect(text.props.className).toContain("font-medium")

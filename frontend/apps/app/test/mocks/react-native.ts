@@ -5,13 +5,15 @@ type HostProps = Record<string, unknown> & {
 }
 
 function host(type: string) {
-  return React.forwardRef<unknown, HostProps>(({ children, ...props }, ref) =>
+  const Host = React.forwardRef<unknown, HostProps>(({ children, ...props }, ref) =>
     React.createElement(
       type,
       { ...props, ref },
       typeof children === "function" ? children({ pressed: false }) : children
     )
   )
+  Host.displayName = type
+  return Host
 }
 
 export const Text = host("Text")

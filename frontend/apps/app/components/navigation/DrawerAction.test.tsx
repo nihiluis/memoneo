@@ -1,25 +1,25 @@
 import React from "react"
 import { describe, expect, it, vi } from "vitest"
 
-import { testingLibrary } from "../../test/react-native-testing"
+import { getByType, testingLibrary } from "../../test/react-native-testing"
 
 const { DrawerAction } = await import("./DrawerAction")
 const { fireEvent, render } = testingLibrary
 
 describe("DrawerAction", () => {
-  it("renders a button and calls onPress", () => {
+  it("renders a button and calls onPress", async () => {
     const onPress = vi.fn()
-    const result = render(
+    const result = await render(
       <DrawerAction icon={<React.Fragment />} label="Sync" onPress={onPress} />
     )
 
-    fireEvent.press(result.getByText("Sync"))
+    await fireEvent.press(result.getByText("Sync"))
     expect(onPress).toHaveBeenCalledOnce()
   })
 
-  it("is disabled when no onPress is supplied", () => {
-    const result = render(<DrawerAction icon={<React.Fragment />} label="Sync" />)
+  it("is disabled when no onPress is supplied", async () => {
+    const result = await render(<DrawerAction icon={<React.Fragment />} label="Sync" />)
 
-    expect(result.UNSAFE_getByType("Pressable").props.disabled).toBe(true)
+    expect(getByType(result, "Pressable").props.disabled).toBe(true)
   })
 })

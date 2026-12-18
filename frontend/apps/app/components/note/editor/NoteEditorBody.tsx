@@ -1,5 +1,4 @@
 import {
-  type ElementRef,
   memo,
   useCallback,
   useEffect,
@@ -8,13 +7,11 @@ import {
   useState,
 } from "react"
 import {
+  Platform,
   StyleSheet,
-  Text,
   TextInput,
-  type NativeSyntheticEvent,
   type LayoutChangeEvent,
-  type TextInputScrollEvent,
-  type TextInputSelectionChangeEventData,
+  type TextInputSelectionChangeEvent,
   View,
 } from "react-native"
 import { KeyboardAvoidingView } from "react-native-keyboard-controller"
@@ -22,15 +19,55 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { useColorScheme } from "@/hooks/useColorScheme"
 import { useThemeColor } from "@/hooks/useThemeColor"
+import { Alert } from "@/lib/alert"
+import {
+  MarkdownDecorator,
+  type MarkdownDecoratorRef,
+  type MarkdownFormat,
+  type MarkdownFormats,
+  type MarkdownStyle,
+} from "@/modules/markdown-editor"
 
 import {
-  isSelectionInBoldMarkdown,
-  parseBoldMarkdownSegments,
-  toggleBoldMarkdown,
-} from "./boldMarkdown"
+  insertDictation,
+  type MarkdownEditResult,
+  type TextSelection,
+} from "./markdownEdit"
+import {
+  areMarkdownFormatsEqual,
+  getMarkdownFormats,
+  NO_MARKDOWN_FORMATS,
+  toggleMarkdownFormat,
+} from "./markdownFormatting"
 import { normalizeNoteBody } from "./markdownInputMode"
 import { MarkdownToolbar } from "./MarkdownToolbar"
 import { getEditorBottomPadding } from "./editorInsets"
+import { useDictation } from "./useDictation"
+
+const HEADING_FONT_SIZES = [26, 22, 19, 17, 16, 16]
+
+const MARKDOWN_STYLES: Record<"light" | "dark", MarkdownStyle> = {
+  light: {
+    headingFontSizes: HEADING_FONT_SIZES,
+    syntaxColor: "#a1a1aa",
+    linkColor: "#2563eb",
+    codeBackgroundColor: "#f4f4f5",
+    blockquoteColor: "#52525b",
+  },
+  dark: {
+    headingFontSizes: HEADING_FONT_SIZES,
+    syntaxColor: "#71717a",
+    linkColor: "#60a5fa",
+    codeBackgroundColor: "#27272a",
+    blockquoteColor: "#a1a1aa",
+  },
+}
+
+// The Android decorator hides markdown markers and owns the editing rules
+// around them. Elsewhere the markdown is edited as plain text.
+function hasNativeFormatting() {
+  return Platform.OS === "android"
+}
 
 type NoteEditorBodyProps = {
   defaultBody: string
@@ -48,13 +85,6 @@ function areNoteEditorBodyPropsEqual(
   if (defaultBodyEq && noteIdEq && onBodyChangeEq) {
     return true
   }
-  if (__DEV__) {
-    console.log("NoteEditorBody memo: props changed (re-render)", {
-      defaultBody: defaultBodyEq,
-      noteId: noteIdEq,
-      onBodyChange: onBodyChangeEq,
-    })
-  }
   return false
 }
 
@@ -63,9 +93,6 @@ function NoteEditorBodyComponent({
   noteId,
   onBodyChange,
 }: NoteEditorBodyProps) {
-  if (__DEV__) {
-    console.log("NoteEditorBody render", JSON.stringify({ defaultBody, noteId }))
-  }
   const normalizedDefaultBody = useMemo(
     () => normalizeNoteBody(defaultBody),
     [defaultBody],
@@ -76,24 +103,25 @@ function NoteEditorBodyComponent({
   const editorColor = useThemeColor({}, "text")
   const currentBodyRef = useRef(normalizedDefaultBody)
   const hydratedNoteIdRef = useRef(noteId)
-  const inputRef = useRef<ElementRef<typeof TextInput>>(null)
   const selectionRef = useRef({ start: 0, end: 0 })
+  const decoratorRef = useRef<MarkdownDecoratorRef>(null)
   const [body, setBody] = useState(normalizedDefaultBody)
-  const [boldActive, setBoldActive] = useState(false)
-  const [scrollY, setScrollY] = useState(0)
+  // On Android the input is uncontrolled: it starts from the note's body and
+  // JavaScript only listens. Sending every change back would make native
+  // replace the whole text with an identical copy after each keystroke.
+  const [initialBody, setInitialBody] = useState({
+    noteId,
+    body: normalizedDefaultBody,
+  })
+  if (initialBody.noteId !== noteId) {
+    setInitialBody({ noteId, body: normalizedDefaultBody })
+  }
+  // Selection to apply together with the next body, so the cursor lands in the
+  // new text instead of being set before native has received it.
+  const [pendingSelection, setPendingSelection] = useState<TextSelection>()
+  const [formats, setFormats] = useState(NO_MARKDOWN_FORMATS)
   const [toolbarHeight, setToolbarHeight] = useState(0)
-  const boldSegments = useMemo(() => parseBoldMarkdownSegments(body), [body])
-
-  useEffect(() => {
-    if (__DEV__) {
-      console.log("NoteEditorBody mount", noteId)
-    }
-    return () => {
-      if (__DEV__) {
-        console.log("NoteEditorBody unmount", noteId)
-      }
-    }
-  }, [noteId])
+  const dictation = useDictation()
 
   useEffect(() => {
     // Saving updates the cached body for this note. Keep the live draft,
@@ -103,40 +131,39 @@ function NoteEditorBodyComponent({
     currentBodyRef.current = normalizedDefaultBody
     selectionRef.current = { start: 0, end: 0 }
     setBody(normalizedDefaultBody)
-    setBoldActive(false)
-    setScrollY(0)
+    setFormats(NO_MARKDOWN_FORMATS)
+    setPendingSelection(undefined)
   }, [normalizedDefaultBody, noteId])
 
   const handleBodyChange = useCallback(
     (nextBody: string) => {
       const normalizedBody = normalizeNoteBody(nextBody)
       currentBodyRef.current = normalizedBody
-      setBody(normalizedBody)
+      if (!hasNativeFormatting()) setBody(normalizedBody)
       onBodyChange(normalizedBody)
     },
     [onBodyChange],
   )
 
   const handleSelectionChange = useCallback(
-    (event: NativeSyntheticEvent<TextInputSelectionChangeEventData>) => {
+    (event: TextInputSelectionChangeEvent) => {
       const nextSelection = event.nativeEvent.selection
       selectionRef.current = nextSelection
-      const nextBoldActive = isSelectionInBoldMarkdown(
+      setPendingSelection(undefined)
+      // On Android the decorator reports formats itself, through onFormatsChange.
+      if (hasNativeFormatting()) return
+      const nextFormats = getMarkdownFormats(
         currentBodyRef.current,
         nextSelection,
       )
-      setBoldActive((currentBoldActive) =>
-        currentBoldActive === nextBoldActive
-          ? currentBoldActive
-          : nextBoldActive,
+      setFormats((currentFormats) =>
+        areMarkdownFormatsEqual(currentFormats, nextFormats)
+          ? currentFormats
+          : nextFormats,
       )
     },
     [],
   )
-
-  const handleScroll = useCallback((event: TextInputScrollEvent) => {
-    setScrollY(event.nativeEvent.contentOffset.y)
-  }, [])
 
   const handleToolbarLayout = useCallback((event: LayoutChangeEvent) => {
     const nextToolbarHeight = Math.ceil(event.nativeEvent.layout.height)
@@ -147,34 +174,74 @@ function NoteEditorBodyComponent({
     )
   }, [])
 
-  const handleToggleBold = useCallback(() => {
-    const result = toggleBoldMarkdown(currentBodyRef.current, selectionRef.current)
+  const handleFormatsChange = useCallback(
+    (event: { nativeEvent: MarkdownFormats }) => {
+      setFormats(event.nativeEvent)
+    },
+    [],
+  )
+
+  const applyEdit = useCallback((result: MarkdownEditResult) => {
     currentBodyRef.current = result.body
     selectionRef.current = result.selection
     setBody(result.body)
-    setBoldActive(isSelectionInBoldMarkdown(result.body, result.selection))
-    inputRef.current?.setNativeProps({ selection: result.selection })
+    setFormats(getMarkdownFormats(result.body, result.selection))
+    setPendingSelection(result.selection)
     onBodyChange(result.body)
   }, [onBodyChange])
+
+  const handleToggleFormat = useCallback((format: MarkdownFormat) => {
+    // The decorator edits the text itself, so the change arrives as
+    // onChangeText like typing does.
+    if (hasNativeFormatting()) {
+      void decoratorRef.current?.toggleFormat(format)
+      return
+    }
+    applyEdit(
+      toggleMarkdownFormat(currentBodyRef.current, selectionRef.current, format),
+    )
+  }, [applyEdit])
+
+  const handleDictate = useCallback(async () => {
+    if (dictation.status === "idle") {
+      await dictation.start()
+      return
+    }
+    const dictatedNoteId = hydratedNoteIdRef.current
+    const text = await dictation.stop()
+    if (!text) return
+    if (hydratedNoteIdRef.current !== dictatedNoteId) {
+      Alert.alert(
+        "Dictation discarded",
+        "The note changed while the dictation was being transcribed.",
+      )
+      return
+    }
+    const result = insertDictation(
+      currentBodyRef.current,
+      selectionRef.current,
+      text,
+    )
+    if (hasNativeFormatting()) {
+      void decoratorRef.current?.insertText(result.inserted)
+      return
+    }
+    applyEdit(result)
+  }, [applyEdit, dictation])
 
   const cursorColor = "#94a3b8"
   const selectionColor = isDark
     ? "rgba(51, 65, 85, 0.72)"
     : "rgba(148, 163, 184, 0.36)"
-  const hiddenEditorTextColor = /^#[0-9a-fA-F]{6}$/.test(editorColor)
-    ? `${editorColor}03`
-    : "rgba(255, 255, 255, 0.01)"
-  const editorTextColor = body ? hiddenEditorTextColor : editorColor
   const textInputStyle = useMemo(
     () => [
       styles.editor,
-      styles.input,
       {
-        color: editorTextColor,
+        color: editorColor,
         paddingBottom: getEditorBottomPadding(toolbarHeight, insets.bottom),
       },
     ],
-    [editorTextColor, insets.bottom, toolbarHeight],
+    [editorColor, insets.bottom, toolbarHeight],
   )
 
   return (
@@ -183,46 +250,41 @@ function NoteEditorBodyComponent({
       className="flex-1"
       keyboardVerticalOffset={0}>
       <View className="flex-1" style={styles.editorViewport}>
-        <Text
-          pointerEvents="none"
-          style={[
-            styles.editor,
-            styles.preview,
-            { color: editorColor },
-            { transform: [{ translateY: -scrollY }] },
-          ]}>
-          {boldSegments.map((segment, index) => (
-            <Text
-              key={`${index}-${segment.text}`}
-              style={segment.bold && styles.boldText}>
-              {segment.text}
-            </Text>
-          ))}
-        </Text>
-        <TextInput
-          key={noteId}
-          ref={inputRef}
-          autoComplete="off"
-          autoCorrect={false}
-          multiline
-          onChangeText={handleBodyChange}
-          onScroll={handleScroll}
-          onSelectionChange={handleSelectionChange}
-          placeholder="Start writing..."
-          placeholderTextColor="#71717a"
-          cursorColor={cursorColor}
-          selectionColor={selectionColor}
-          selectionHandleColor={cursorColor}
-          spellCheck={false}
-          style={textInputStyle}
-          textAlignVertical="top"
-          value={body}
-        />
+        <MarkdownDecorator
+          ref={decoratorRef}
+          markdownStyle={MARKDOWN_STYLES[isDark ? "dark" : "light"]}
+          onFormatsChange={handleFormatsChange}
+          style={styles.decorator}>
+          <TextInput
+            key={noteId}
+            autoComplete="off"
+            autoCorrect={false}
+            multiline
+            onChangeText={handleBodyChange}
+            onSelectionChange={handleSelectionChange}
+            placeholder="Start writing..."
+            placeholderTextColor="#71717a"
+            selection={pendingSelection}
+            cursorColor={cursorColor}
+            selectionColor={selectionColor}
+            selectionHandleColor={cursorColor}
+            spellCheck={false}
+            style={textInputStyle}
+            textAlignVertical="top"
+            {...(hasNativeFormatting()
+              ? { defaultValue: initialBody.body }
+              : { value: body })}
+          />
+        </MarkdownDecorator>
         <MarkdownToolbar
-          boldActive={boldActive}
+          formats={formats}
           bottomInset={insets.bottom}
           onLayout={handleToolbarLayout}
-          onToggleBold={handleToggleBold}
+          onToggleFormat={handleToggleFormat}
+          canDictate={dictation.available}
+          dictationStatus={dictation.status}
+          onDictate={handleDictate}
+          onCancelDictation={dictation.cancel}
         />
       </View>
     </KeyboardAvoidingView>
@@ -245,24 +307,10 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     textAlignVertical: "top",
   },
-  input: {
-    zIndex: 1,
-  },
   editorViewport: {
     overflow: "hidden",
   },
-  preview: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    left: 0,
-    // Keep the complete preview laid out so translating it follows the
-    // native TextInput's scroll position instead of translating a clipped
-    // viewport that no longer contains the lower lines.
-    flex: 0,
-    zIndex: 0,
-  },
-  boldText: {
-    fontWeight: "700",
+  decorator: {
+    flex: 1,
   },
 })

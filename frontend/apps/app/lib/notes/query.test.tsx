@@ -60,7 +60,7 @@ describe("useNotesQuery", () => {
   it("returns an empty list when there are no persisted local notes", async () => {
     listLocalNotes.mockResolvedValueOnce([])
 
-    const result = renderHook(() => useNotesQuery(), { wrapper })
+    const result = await renderHook(() => useNotesQuery(), { wrapper })
 
     await waitFor(() => expect(result.result.current.isSuccess).toBe(true))
     expect(result.result.current.data).toEqual([])
@@ -72,7 +72,7 @@ describe("useNotesQuery", () => {
       note("newer", "2026-02-01T00:00:00.000Z"),
     ])
 
-    const result = renderHook(() => useNotesQuery(), { wrapper })
+    const result = await renderHook(() => useNotesQuery(), { wrapper })
 
     await waitFor(() => expect(result.result.current.isSuccess).toBe(true))
     expect(result.result.current.data?.map(item => item.id)).toEqual([
@@ -86,7 +86,7 @@ describe("useNoteFoldersQuery", () => {
   it("returns local folder paths", async () => {
     listLocalFolderPaths.mockResolvedValueOnce(["Work", "Work/Ideas"])
 
-    const result = renderHook(() => useNoteFoldersQuery(), { wrapper })
+    const result = await renderHook(() => useNoteFoldersQuery(), { wrapper })
 
     await waitFor(() => expect(result.result.current.isSuccess).toBe(true))
     expect(result.result.current.data).toEqual(["Work", "Work/Ideas"])
@@ -94,7 +94,7 @@ describe("useNoteFoldersQuery", () => {
 })
 
 describe("upsertNoteInLocalQueryCache", () => {
-  it("inserts into an empty cache and sorts by recency", () => {
+  it("inserts into an empty cache and sorts by recency", async () => {
     const queryClient = new QueryClient()
     const n = note("a", "2026-03-01T00:00:00.000Z")
     upsertNoteInLocalQueryCache(queryClient, n)
@@ -103,7 +103,7 @@ describe("upsertNoteInLocalQueryCache", () => {
     ).toEqual(["a"])
   })
 
-  it("replaces an existing id and re-sorts", () => {
+  it("replaces an existing id and re-sorts", async () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData<Note[]>(NOTES_LOCAL_QUERY_KEY, [
       note("older", "2026-01-01T00:00:00.000Z"),

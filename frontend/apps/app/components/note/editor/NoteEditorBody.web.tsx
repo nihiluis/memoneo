@@ -1,9 +1,24 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { View } from "react-native"
 import { useColorScheme } from "@/hooks/useColorScheme"
-import { isSelectionInBoldMarkdown, toggleBoldMarkdown } from "./boldMarkdown"
+import type { MarkdownFormat } from "@/modules/markdown-editor"
+import { Alert } from "@/lib/alert"
+import { insertDictation, type MarkdownEditResult } from "./markdownEdit"
+import {
+  getMarkdownFormats,
+  NO_MARKDOWN_FORMATS,
+  toggleMarkdownFormat,
+} from "./markdownFormatting"
 import { normalizeNoteBody } from "./markdownInputMode"
 import { MarkdownToolbar } from "./MarkdownToolbar"
+import { useDictation } from "./useDictation"
+
+// Pressed together with Ctrl or Cmd.
+const SHORTCUTS: Record<string, MarkdownFormat> = {
+  b: "bold",
+  i: "italic",
+  "shift+x": "strikethrough",
+}
 
 type Props = {
   defaultBody: string
@@ -12,32 +27,75 @@ type Props = {
 }
 export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
   const [body, setBody] = useState(normalizeNoteBody(defaultBody))
-  const [bold, setBold] = useState(false)
+  const [formats, setFormats] = useState(NO_MARKDOWN_FORMATS)
   const input = useRef<HTMLTextAreaElement>(null)
   const { isDarkColorScheme } = useColorScheme()
-  useEffect(() => {
+  const dictation = useDictation()
+  // Only rehydrate when switching notes. Saving updates defaultBody for the
+  // same note, and resetting then would drop text typed while saving.
+  const [hydratedNoteId, setHydratedNoteId] = useState(noteId)
+  if (hydratedNoteId !== noteId) {
+    setHydratedNoteId(noteId)
     setBody(normalizeNoteBody(defaultBody))
-  }, [defaultBody, noteId])
-  function toggleBold() {
-    const field = input.current
-    if (!field) return
-    const result = toggleBoldMarkdown(body, {
-      start: field.selectionStart,
-      end: field.selectionEnd,
-    })
+    setFormats(NO_MARKDOWN_FORMATS)
+  }
+  function applyEdit(field: HTMLTextAreaElement, result: MarkdownEditResult) {
     setBody(result.body)
     onBodyChange(result.body)
     requestAnimationFrame(() => {
       field.focus()
       field.setSelectionRange(result.selection.start, result.selection.end)
-      setBold(isSelectionInBoldMarkdown(result.body, result.selection))
+      setFormats(getMarkdownFormats(result.body, result.selection))
     })
   }
+  function toggleFormat(format: MarkdownFormat) {
+    const field = input.current
+    if (!field) return
+    applyEdit(
+      field,
+      toggleMarkdownFormat(
+        body,
+        { start: field.selectionStart, end: field.selectionEnd },
+        format
+      )
+    )
+  }
+  async function dictate() {
+    if (dictation.status === "idle") {
+      await dictation.start()
+      return
+    }
+    const dictatedNoteId = noteId
+    const text = await dictation.stop()
+    const field = input.current
+    if (!text || !field) return
+    // Read the textarea, not `body`: this closure is from before transcribing.
+    if (field.dataset.noteId !== dictatedNoteId) {
+      Alert.alert(
+        "Dictation discarded",
+        "The note changed while the dictation was being transcribed."
+      )
+      return
+    }
+    applyEdit(
+      field,
+      insertDictation(
+        field.value,
+        { start: field.selectionStart, end: field.selectionEnd },
+        text
+      )
+    )
+  }
+  // TODO: make the editor uncontrolled here too, like on Android
+  // (NoteEditorBody.tsx): seed it with the note's body, only listen to changes
+  // in JavaScript, and apply edits such as formatting through the editor itself
+  // instead of re-rendering the whole body on every keystroke.
   return (
     <View className="flex-1">
       <textarea
         ref={input}
         aria-label="Note body"
+        data-note-id={noteId}
         value={body}
         placeholder="Start writing…"
         onChange={event => {
@@ -46,21 +104,19 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
           onBodyChange(text)
         }}
         onSelect={event =>
-          setBold(
-            isSelectionInBoldMarkdown(body, {
+          setFormats(
+            getMarkdownFormats(event.currentTarget.value, {
               start: event.currentTarget.selectionStart,
               end: event.currentTarget.selectionEnd,
             })
           )
         }
         onKeyDown={event => {
-          if (
-            (event.ctrlKey || event.metaKey) &&
-            event.key.toLowerCase() === "b"
-          ) {
-            event.preventDefault()
-            toggleBold()
-          }
+          if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+          const format = SHORTCUTS[`${event.shiftKey ? "shift+" : ""}${event.key.toLowerCase()}`]
+          if (!format) return
+          event.preventDefault()
+          toggleFormat(format)
         }}
         style={{
           flex: 1,
@@ -78,9 +134,13 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
         }}
       />
       <MarkdownToolbar
-        boldActive={bold}
+        formats={formats}
         bottomInset={0}
-        onToggleBold={toggleBold}
+        onToggleFormat={toggleFormat}
+        canDictate={dictation.available}
+        dictationStatus={dictation.status}
+        onDictate={dictate}
+        onCancelDictation={dictation.cancel}
       />
     </View>
   )

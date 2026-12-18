@@ -18,7 +18,7 @@ import { useRouter } from "expo-router"
 import { useAtomValue, useSetAtom } from "jotai"
 import { ChevronRight, Menu } from "lucide-react-native"
 import { Platform, Pressable, ScrollView, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { SafeAreaView } from "@/components/ui/SafeAreaView"
 
 export default function SettingsScreen() {
   const auth = useAtomValue(authAtom)

@@ -10,9 +10,9 @@ const { WebNoteOptionsDialog } = await import("./WebNoteOptionsDialog.web")
 const { fireEvent, render } = testingLibrary
 
 describe("WebNoteOptionsDialog", () => {
-  it("dismisses from the backdrop or close icon, but not the dialog content", () => {
+  it("dismisses from the backdrop or close icon, but not the dialog content", async () => {
     const onClose = vi.fn()
-    const result = render(
+    const result = await render(
       <WebNoteOptionsDialog
         note={{ id: "note-1", title: "My note" } as Note}
         isAuthenticated={true}
@@ -36,12 +36,12 @@ describe("WebNoteOptionsDialog", () => {
     while (panel.type !== "View") {
       panel = panel.parent!
     }
-    fireEvent.press(panel)
+    await fireEvent.press(panel)
     expect(onClose).not.toHaveBeenCalled()
 
-    fireEvent.press(backdrop)
+    await fireEvent.press(backdrop)
     expect(onClose).toHaveBeenCalledOnce()
-    fireEvent.press(close)
+    await fireEvent.press(close)
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 })

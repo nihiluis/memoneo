@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { testingLibrary } from "../../test/react-native-testing"
+import { getAllByType, testingLibrary } from "../../test/react-native-testing"
 import { atom, createStore, Provider } from "jotai"
 
 vi.doMock("lucide-react-native", () => ({ LogIn: () => null, Upload: () => null, RefreshCw: () => null, Download: () => null, Settings: () => null }))
@@ -19,22 +19,22 @@ const { DrawerActions } = await import("./DrawerActions")
 const { fireEvent, render } = testingLibrary
 
 describe("DrawerActions", () => {
-  it("shows login instead of sync actions when signed out", () => {
-    const result = render(<Provider store={createStore()}><DrawerActions /></Provider>)
+  it("shows login instead of sync actions when signed out", async () => {
+    const result = await render(<Provider store={createStore()}><DrawerActions /></Provider>)
     for (const label of ["Upload", "Download", "Sync"]) expect(result.queryByText(label)).toBeNull()
     expect(result.getByText("Settings")).toBeTruthy()
-    fireEvent.press(result.getByText("Login to sync"))
+    await fireEvent.press(result.getByText("Login to sync"))
     expect(closeDrawer).toHaveBeenCalled()
     expect(push).toHaveBeenCalledWith("/auth/login")
   })
-  it("puts settings in the first row and download last, and runs sync actions", () => {
+  it("puts settings in the first row and download last, and runs sync actions", async () => {
     const store = createStore()
     store.set(authAtom, { ...store.get(authAtom), isAuthenticated: true })
-    const result = render(<Provider store={store}><DrawerActions /></Provider>)
+    const result = await render(<Provider store={store}><DrawerActions /></Provider>)
     expect(result.queryByText("Login to sync")).toBeNull()
-    const labels = result.UNSAFE_getAllByType("Text").map(node => node.props.children)
+    const labels = getAllByType(result, "Text").map(node => node.props.children)
     expect(labels).toEqual(["Settings", "Upload", "Sync", "Download"])
-    for (const label of ["Upload", "Sync", "Download"]) fireEvent.press(result.getByText(label))
+    for (const label of ["Upload", "Sync", "Download"]) await fireEvent.press(result.getByText(label))
     expect(push.mock.calls.slice(-3)).toEqual(["upload", "sync", "download"].map(action => [{ pathname: "/transfer", params: { action } }]))
   })
 })

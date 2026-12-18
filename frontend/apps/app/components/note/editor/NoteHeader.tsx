@@ -91,15 +91,7 @@ export function NoteHeader({
         ].filter(Boolean).join(" ")}
         disabled={saveDisabled}
         hitSlop={8}
-        onPress={() => {
-          if (__DEV__) {
-            console.log("NoteHeader save press", {
-              disabled: saveDisabled,
-              noteId: note?.id,
-            })
-          }
-          onSave()
-        }}
+        onPress={() => onSave()}
         style={({ pressed }) => [
           styles.saveButton,
           saveDisabled && styles.saveButtonDisabled,
