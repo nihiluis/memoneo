@@ -144,6 +144,18 @@ class MarkdownDecoratorView(context: Context, appContext: AppContext) : ExpoView
     emitFormats(text)
   }
 
+  // Replaces the selection like a paste: it goes through the same edit rules
+  // as typing and reaches JavaScript as onChangeText.
+  fun insertText(value: String) {
+    val text = editText?.text ?: return
+    val start = Selection.getSelectionStart(text)
+    val end = Selection.getSelectionEnd(text)
+    val s = if (start < 0) text.length else minOf(start, end)
+    val e = if (start < 0) text.length else maxOf(start, end)
+    pending = null
+    text.replace(s, e, value)
+  }
+
   private fun correctEdit(text: Editable) {
     val removed = editRemoved ?: return
     editRemoved = null

@@ -5,6 +5,7 @@ type ToolbarButtonProps = {
   accessibilityLabel: string
   active?: boolean
   children: React.ReactNode
+  disabled?: boolean
   onPress: () => void
 }
 
@@ -12,17 +13,19 @@ export function ToolbarButton({
   accessibilityLabel,
   active,
   children,
+  disabled,
   onPress,
 }: ToolbarButtonProps) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
+      accessibilityState={{ selected: !!active, disabled: !!disabled }}
       className={[
         "h-10 w-10 items-center justify-center rounded-full hover:bg-background focus:bg-background active:bg-background web:cursor-pointer",
         active ? "bg-background" : "bg-transparent",
       ].join(" ")}
+      disabled={disabled}
       onPress={onPress}>
       {children}
     </Pressable>

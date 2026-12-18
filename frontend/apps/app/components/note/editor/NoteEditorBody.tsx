@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { useColorScheme } from "@/hooks/useColorScheme"
 import { useThemeColor } from "@/hooks/useThemeColor"
+import { Alert } from "@/lib/alert"
 import {
   MarkdownDecorator,
   type MarkdownDecoratorRef,
@@ -27,7 +28,11 @@ import {
   type MarkdownStyle,
 } from "@/modules/markdown-editor"
 
-import type { TextSelection } from "./markdownEdit"
+import {
+  insertDictation,
+  type MarkdownEditResult,
+  type TextSelection,
+} from "./markdownEdit"
 import {
   areMarkdownFormatsEqual,
   getMarkdownFormats,
@@ -37,6 +42,7 @@ import {
 import { normalizeNoteBody } from "./markdownInputMode"
 import { MarkdownToolbar } from "./MarkdownToolbar"
 import { getEditorBottomPadding } from "./editorInsets"
+import { useDictation } from "./useDictation"
 
 const HEADING_FONT_SIZES = [26, 22, 19, 17, 16, 16]
 
@@ -115,6 +121,7 @@ function NoteEditorBodyComponent({
   const [pendingSelection, setPendingSelection] = useState<TextSelection>()
   const [formats, setFormats] = useState(NO_MARKDOWN_FORMATS)
   const [toolbarHeight, setToolbarHeight] = useState(0)
+  const dictation = useDictation()
 
   useEffect(() => {
     // Saving updates the cached body for this note. Keep the live draft,
@@ -174,18 +181,7 @@ function NoteEditorBodyComponent({
     [],
   )
 
-  const handleToggleFormat = useCallback((format: MarkdownFormat) => {
-    // The decorator edits the text itself, so the change arrives as
-    // onChangeText like typing does.
-    if (hasNativeFormatting()) {
-      void decoratorRef.current?.toggleFormat(format)
-      return
-    }
-    const result = toggleMarkdownFormat(
-      currentBodyRef.current,
-      selectionRef.current,
-      format,
-    )
+  const applyEdit = useCallback((result: MarkdownEditResult) => {
     currentBodyRef.current = result.body
     selectionRef.current = result.selection
     setBody(result.body)
@@ -193,6 +189,45 @@ function NoteEditorBodyComponent({
     setPendingSelection(result.selection)
     onBodyChange(result.body)
   }, [onBodyChange])
+
+  const handleToggleFormat = useCallback((format: MarkdownFormat) => {
+    // The decorator edits the text itself, so the change arrives as
+    // onChangeText like typing does.
+    if (hasNativeFormatting()) {
+      void decoratorRef.current?.toggleFormat(format)
+      return
+    }
+    applyEdit(
+      toggleMarkdownFormat(currentBodyRef.current, selectionRef.current, format),
+    )
+  }, [applyEdit])
+
+  const handleDictate = useCallback(async () => {
+    if (dictation.status === "idle") {
+      await dictation.start()
+      return
+    }
+    const dictatedNoteId = hydratedNoteIdRef.current
+    const text = await dictation.stop()
+    if (!text) return
+    if (hydratedNoteIdRef.current !== dictatedNoteId) {
+      Alert.alert(
+        "Dictation discarded",
+        "The note changed while the dictation was being transcribed.",
+      )
+      return
+    }
+    const result = insertDictation(
+      currentBodyRef.current,
+      selectionRef.current,
+      text,
+    )
+    if (hasNativeFormatting()) {
+      void decoratorRef.current?.insertText(result.inserted)
+      return
+    }
+    applyEdit(result)
+  }, [applyEdit, dictation])
 
   const cursorColor = "#94a3b8"
   const selectionColor = isDark
@@ -246,6 +281,10 @@ function NoteEditorBodyComponent({
           bottomInset={insets.bottom}
           onLayout={handleToolbarLayout}
           onToggleFormat={handleToggleFormat}
+          canDictate={dictation.available}
+          dictationStatus={dictation.status}
+          onDictate={handleDictate}
+          onCancelDictation={dictation.cancel}
         />
       </View>
     </KeyboardAvoidingView>

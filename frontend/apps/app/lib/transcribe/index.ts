@@ -76,3 +76,11 @@ export async function pollTranscription(
     `Transcription polling timed out after ${timeoutSeconds} seconds`
   )
 }
+
+/** Uploads a recording, waits for its transcription and returns the text. */
+export async function transcribe(fileUri: string): Promise<string> {
+  const id = await queueTranscription("", fileUri)
+  const result = await pollTranscription(id)
+  if (result.status !== "COMPLETED") throw new Error("Transcription failed.")
+  return result.text?.trim() ?? ""
+}

@@ -5,10 +5,18 @@ import {
   Heading2,
   Heading3,
   Italic,
+  Mic,
+  Square,
   Strikethrough,
   TextQuote,
+  X,
 } from "lucide-react-native"
-import { StyleSheet, View, type LayoutChangeEvent } from "react-native"
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from "react-native"
 
 import type {
   MarkdownFormat,
@@ -17,6 +25,7 @@ import type {
 
 import { ToolbarButton } from "./ToolbarButton"
 import { MARKDOWN_TOOLBAR_GAP } from "./editorInsets"
+import type { DictationStatus } from "./useDictation"
 
 const HEADING_ICONS = [Heading, Heading1, Heading2, Heading3]
 
@@ -25,6 +34,11 @@ type MarkdownToolbarProps = {
   bottomInset: number
   onLayout?: (event: LayoutChangeEvent) => void
   onToggleFormat: (format: MarkdownFormat) => void
+  /** Hides the dictation button when false. */
+  canDictate: boolean
+  dictationStatus: DictationStatus
+  onDictate: () => void
+  onCancelDictation: () => void
 }
 
 export function MarkdownToolbar({
@@ -32,6 +46,10 @@ export function MarkdownToolbar({
   bottomInset,
   onLayout,
   onToggleFormat,
+  canDictate,
+  dictationStatus,
+  onDictate,
+  onCancelDictation,
 }: MarkdownToolbarProps) {
   const HeadingIcon = HEADING_ICONS[formats.heading] ?? Heading
   const buttons = [
@@ -74,6 +92,33 @@ export function MarkdownToolbar({
             <Icon size={18} color={active ? "#f8fafc" : "#a1a1aa"} />
           </ToolbarButton>
         ))}
+        {canDictate && (
+          <>
+            <View className="mx-1 h-6 w-px bg-border" />
+            {dictationStatus !== "idle" && (
+              <ToolbarButton
+                accessibilityLabel="Cancel dictation"
+                onPress={onCancelDictation}>
+                <X size={18} color="#a1a1aa" />
+              </ToolbarButton>
+            )}
+            <ToolbarButton
+              accessibilityLabel={
+                dictationStatus === "recording" ? "Stop dictation" : "Dictate"
+              }
+              active={dictationStatus === "recording"}
+              disabled={dictationStatus === "transcribing"}
+              onPress={onDictate}>
+              {dictationStatus === "transcribing" ? (
+                <ActivityIndicator size="small" color="#a1a1aa" />
+              ) : dictationStatus === "recording" ? (
+                <Square size={16} color="#ef4444" fill="#ef4444" />
+              ) : (
+                <Mic size={18} color="#a1a1aa" />
+              )}
+            </ToolbarButton>
+          </>
+        )}
       </View>
     </View>
   )

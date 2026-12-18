@@ -18,6 +18,15 @@ vi.mock("./MarkdownToolbar", async () => {
       React.createElement("MarkdownToolbar", props),
   }
 })
+vi.mock("./useDictation", () => ({
+  useDictation: () => ({
+    available: true,
+    status: "idle",
+    start: vi.fn(),
+    stop: vi.fn(),
+    cancel: vi.fn(),
+  }),
+}))
 const nativeToggleFormat = vi.fn(async (_format: string) => {})
 vi.mock("@/modules/markdown-editor", async () => {
   const React = await import("react")

@@ -32,6 +32,8 @@ export type MarkdownDecoratorRef = {
    * plain text, "blockquote" toggles a quote.
    */
   toggleFormat: (format: MarkdownFormat) => Promise<void>
+  /** Replaces the selection with `text`, as if pasted. */
+  insertText: (text: string) => Promise<void>
 }
 
 export type MarkdownDecoratorProps = ViewProps & {

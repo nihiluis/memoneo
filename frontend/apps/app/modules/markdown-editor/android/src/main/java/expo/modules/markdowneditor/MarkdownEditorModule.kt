@@ -41,6 +41,10 @@ class MarkdownEditorModule : Module() {
         view.toggleFormat(format)
       }.runOnQueue(Queues.MAIN)
 
+      AsyncFunction("insertText") { view: MarkdownDecoratorView, text: String ->
+        view.insertText(text)
+      }.runOnQueue(Queues.MAIN)
+
       Prop("markdownStyle") { view: MarkdownDecoratorView, style: MarkdownStyleRecord ->
         view.setMarkdownStyle(style.toStyle())
       }
