@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
-import { useAtomValue } from "jotai"
-
 import { Alert } from "@/lib/alert"
-import { isAuthenticatedAtom } from "@/lib/auth/state"
+import { useTranscriptionAvailable } from "@/lib/transcribe/useTranscriptionAvailable"
 import { transcribe } from "@/lib/transcribe"
 
 export type DictationStatus = "idle" | "recording" | "transcribing"
@@ -19,10 +17,10 @@ function stopRecording({ recorder }: Recording) {
  * Records a voice memo and turns it into text with the transcription server.
  * `stop` resolves to the text, or undefined when there is none or the
  * dictation was cancelled meanwhile. Transcribing needs a login, so
- * `available` is false while logged out.
+ * `available` requires a login and confirmed backend support.
  */
 export function useDictation() {
-  const available = useAtomValue(isAuthenticatedAtom)
+  const available = useTranscriptionAvailable()
   const recording = useRef<Recording | null>(null)
   const [status, setStatus] = useState<DictationStatus>("idle")
   // Bumped to drop a transcription in progress.
@@ -37,6 +35,7 @@ export function useDictation() {
   )
 
   async function start() {
+    if (!available) return
     try {
       if (
         !navigator.mediaDevices?.getUserMedia ||

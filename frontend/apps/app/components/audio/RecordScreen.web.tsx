@@ -9,6 +9,7 @@ import {
   deleteRecordFile,
 } from "@/lib/audio/file.web"
 import type { RecordFileDataWithMetadata } from "@/lib/audio/file"
+import { useTranscriptionAvailable } from "@/lib/transcribe/useTranscriptionAvailable"
 import { pollTranscription, queueTranscription } from "@/lib/transcribe"
 import { createLocalNote } from "@/lib/notes/local"
 import { NOTES_LOCAL_QUERY_KEY } from "@/lib/notes/query"
@@ -24,6 +25,7 @@ export default function RecordScreen() {
 }
 
 function RecordScreenContent({ recordId }: { recordId: string }) {
+  const transcriptionAvailable = useTranscriptionAvailable()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [record, setRecord] = useState<RecordFileDataWithMetadata | null>(null)
@@ -48,7 +50,7 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
     }
   }, [recordId])
   async function transcribe() {
-    if (!record || busy) return
+    if (!record || busy || !transcriptionAvailable) return
     setBusy(true)
     setError("")
     let id = record.metadata.transcribe.id
@@ -107,16 +109,20 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
             />
             <MText selectable>
               {record.metadata.transcribe.text ||
-                "Transcribe this recording to create a note."}
+                (transcriptionAvailable
+                  ? "Transcribe this recording to create a note."
+                  : "Play or download this recording.")}
             </MText>
-            <Button
-              isDisabled={busy}
-              onPress={() => {
-                void transcribe()
-              }}
-            >
-              <MText>{busy ? "Working…" : "Transcribe"}</MText>
-            </Button>
+            {transcriptionAvailable && (
+              <Button
+                isDisabled={busy}
+                onPress={() => {
+                  void transcribe()
+                }}
+              >
+                <MText>{busy ? "Working…" : "Transcribe"}</MText>
+              </Button>
+            )}
             <Button
               isDisabled={busy || saved || !record.metadata.transcribe.text}
               onPress={() => {

@@ -13,6 +13,7 @@ import { Stack, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useState } from "react"
 import { Alert } from "@/lib/alert"
 import { isAvailableAsync, shareAsync } from "expo-sharing"
+import { useTranscriptionAvailable } from "@/lib/transcribe/useTranscriptionAvailable"
 import { pollTranscription, queueTranscription } from "@/lib/transcribe"
 import { useMutation } from "@tanstack/react-query"
 import { createLocalNote } from "@/lib/notes/local"
@@ -24,6 +25,7 @@ export default function RecordScreen() {
 }
 
 function RecordScreenContent({ recordId }: { recordId?: string }) {
+  const transcriptionAvailable = useTranscriptionAvailable()
   const [metadata, setMetadata] = useState<RecordFileMetadata | null>(null)
   const [recordFileData, setRecordFileData] =
     useState<RecordFileDataWithMetadata | null>(null)
@@ -90,7 +92,7 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
 
   const transcribeRecord = useCallback(async () => {
     if (!recordFileData) return
-    if (pendingTranscription) return
+    if (pendingTranscription || !transcriptionAvailable) return
 
     try {
       const id = await transcribeMutation.mutateAsync(recordFileData.uri)
@@ -126,7 +128,7 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
       console.error("Failed to queue transcription", error)
       Alert.alert("Error", "Failed to queue transcription.")
     }
-  }, [pendingTranscription, recordFileData, syncMetadata, transcribeMutation])
+  }, [pendingTranscription, recordFileData, syncMetadata, transcribeMutation, transcriptionAvailable])
 
   return (
     <>
@@ -152,7 +154,9 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
               <MText className="text-lg text-muted-foreground">
                 {hasTranscript
                   ? metadata.transcribe.text
-                  : "Click on the transcribe button to convert this audio file to text."}
+                  : transcriptionAvailable
+                    ? "Click on the transcribe button to convert this audio file to text."
+                    : "Play or share this recording."}
               </MText>
             </MView>
             <MView className="gap-4">
@@ -163,7 +167,7 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
                 onPress={openRecordExternally}>
                 <MText>Share</MText>
               </Button>
-              {!hasTranscript && (
+              {!hasTranscript && transcriptionAvailable && (
                 <Button variant="outline" size="lg" onPress={transcribeRecord}>
                   <MText>Transcribe</MText>
                 </Button>

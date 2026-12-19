@@ -51,6 +51,9 @@ Keep the deployed signing key and database to preserve accounts and tokens.
 See `.env.example`. `PORT` defaults to `8080`.
 
 Transcription defaults to disabled and returns HTTP 503 at `/transcribe/`.
+The public `GET /transcribe/capabilities` endpoint reports `{ "transcription": true }`
+only when the transcription module is initialized. The app checks this endpoint
+before offering transcription or dictation; unavailable or older backends keep these controls hidden.
 Set `TRANSCRIBE_ENABLED=true` to enable it. The model paths, ASR options, upload
 limits and job settings retain their existing environment variables. Persist
 `/data` and `/models`. Native sherpa libraries are linked even when transcription
