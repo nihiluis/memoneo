@@ -1,5 +1,12 @@
 # @memoneo/cli
 
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies [0d9d685]
+  - @memoneo/shared@0.0.2
+
 ## 0.0.1
 
 ### Patch Changes

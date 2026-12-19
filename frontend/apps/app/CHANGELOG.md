@@ -1,5 +1,12 @@
 # @memoneo/app
 
+## 1.0.3
+
+### Patch Changes
+
+- Updated dependencies [0d9d685]
+  - @memoneo/shared@0.0.2
+
 ## 1.0.2
 
 ### Patch Changes
