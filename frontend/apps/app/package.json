@@ -53,7 +53,7 @@
     "react-hook-form": "^7.93.0",
     "react-native": "0.88.2",
     "react-native-drawer-layout": "^4.2.14",
-    "react-native-gesture-handler": "~3.3.0",
+    "react-native-gesture-handler": "~3.5.1",
     "react-native-keyboard-controller": "1.22.7",
     "react-native-permissions": "^5.7.1",
     "react-native-reanimated": "4.7.1",
