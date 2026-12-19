@@ -1,7 +1,23 @@
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import { API_BASE_URL, AUTH_BASE_URL, TRANSCRIBE_BASE_URL } from "@/constants/env"
 
 export type BackendUrls = { apiUrl: string; authUrl: string }
 const STORAGE_KEY = "memoneo.backend-urls"
+// Native builds have no localStorage: saved URLs live in AsyncStorage and are
+// loaded into memory at startup so getBackendUrls can stay synchronous.
+let nativeUrls: BackendUrls | undefined
+
+function hasLocalStorage() {
+  return typeof window !== "undefined" && !!window.localStorage
+}
+
+function parseStoredUrls(stored: string): BackendUrls {
+  const urls = JSON.parse(stored) as BackendUrls
+  return {
+    apiUrl: normalizeBackendUrl(urls.apiUrl),
+    authUrl: normalizeBackendUrl(urls.authUrl),
+  }
+}
 
 export function normalizeBackendUrl(value: string) {
   const url = new URL(value.trim())
@@ -22,26 +38,38 @@ export function getBackendUrls(): BackendUrls {
     apiUrl: API_BASE_URL || (origin ? `${origin}/api` : ""),
     authUrl: AUTH_BASE_URL || (origin ? `${origin}/auth` : ""),
   }
+  if (nativeUrls) return nativeUrls
   try {
-    if (typeof window === "undefined" || !window.localStorage) return defaults
+    if (!hasLocalStorage()) return defaults
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (!stored) return defaults
-    const urls = JSON.parse(stored) as BackendUrls
-    return {
-      apiUrl: normalizeBackendUrl(urls.apiUrl),
-      authUrl: normalizeBackendUrl(urls.authUrl),
-    }
+    return parseStoredUrls(stored)
   } catch {
     return defaults
   }
 }
 
-export function saveBackendUrls(urls: BackendUrls) {
+export async function loadBackendUrls() {
+  if (hasLocalStorage()) return
+  try {
+    const stored = await AsyncStorage.getItem(STORAGE_KEY)
+    if (stored) nativeUrls = parseStoredUrls(stored)
+  } catch {
+    nativeUrls = undefined
+  }
+}
+
+export async function saveBackendUrls(urls: BackendUrls) {
   const normalized = {
     apiUrl: normalizeBackendUrl(urls.apiUrl),
     authUrl: normalizeBackendUrl(urls.authUrl),
   }
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized))
+  if (hasLocalStorage()) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized))
+  } else {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(normalized))
+    nativeUrls = normalized
+  }
   return normalized
 }
 

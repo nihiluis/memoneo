@@ -17,7 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useAtomValue, useSetAtom } from "jotai"
 import { ChevronRight, Menu } from "lucide-react-native"
-import { Platform, Pressable, ScrollView, View } from "react-native"
+import { Pressable, ScrollView, View } from "react-native"
 import { SafeAreaView } from "@/components/ui/SafeAreaView"
 
 export default function SettingsScreen() {
@@ -101,17 +101,15 @@ export default function SettingsScreen() {
         <MText className="flex-1 text-lg font-semibold">Settings</MText>
       </View>
       <ScrollView contentContainerClassName="pb-6">
-        {Platform.OS === "web" && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Backend connection"
-            className="mx-4 mt-4 min-h-14 flex-row items-center justify-between rounded-md border border-border p-4 hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
-            onPress={() => router.push("/backend-settings")}
-          >
-            <MText className="text-lg font-semibold">Backend connection</MText>
-            <ChevronRight size={20} color="#a1a1aa" />
-          </Pressable>
-        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Backend connection"
+          className="mx-4 mt-4 min-h-14 flex-row items-center justify-between rounded-md border border-border p-4 hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
+          onPress={() => router.push("/backend-settings")}
+        >
+          <MText className="text-lg font-semibold">Backend connection</MText>
+          <ChevronRight size={20} color="#a1a1aa" />
+        </Pressable>
         <View className="mt-4 items-center border-t border-border pt-4">
           {auth.isAuthenticated ? (
             <Button size="lg" variant="ghost" onPress={signOff}>

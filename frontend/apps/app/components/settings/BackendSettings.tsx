@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Platform, View } from "react-native"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
 import { Button } from "@/components/reusables/Button"
 import { Input } from "@/components/reusables/Input"
@@ -16,6 +16,7 @@ import { checkBackendConnection } from "@/lib/settings/connection"
 
 export function BackendSettings() {
   const auth = useAtomValue(authAtom)
+  const queryClient = useQueryClient()
   const [urls, setUrls] = useState(getBackendUrls)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState("")
@@ -25,7 +26,6 @@ export function BackendSettings() {
       setMessage("Connected to the notes API and authentication service."),
     onError: error => setMessage(`Connection failed: ${error.message}`),
   })
-  if (Platform.OS !== "web") return null
 
   async function save() {
     setSaving(true)
@@ -36,9 +36,15 @@ export function BackendSettings() {
       }
       await clearStoredToken()
       await resetNoteCache()
-      saveBackendUrls(normalized)
-      // Reload so no session or sync cache from the previous backend is reused.
-      window.location.reload()
+      await saveBackendUrls(normalized)
+      if (Platform.OS === "web") {
+        // Reload so no session or sync cache from the previous backend is reused.
+        window.location.reload()
+        return
+      }
+      queryClient.clear()
+      setUrls(normalized)
+      setMessage("Saved. Sign in to use the new backend.")
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error))
     } finally {
@@ -50,7 +56,7 @@ export function BackendSettings() {
     <View className="mx-4 mt-4 gap-3 rounded-md border border-border p-4">
       <MText className="text-lg font-semibold">Backend connection</MText>
       <MText className="text-sm text-muted-foreground">
-        Set the notes API and authentication service URLs for this browser.
+        Set the notes API and authentication service URLs for this device.
         {auth.isAuthenticated ? " Sign out before changing servers." : ""}
       </MText>
       <MText>Notes API URL</MText>
