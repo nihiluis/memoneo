@@ -4,6 +4,6 @@
 **/.cache
 **/node_modules
 **/data
-**/models
+/models
 **/app
 .git
