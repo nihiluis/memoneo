@@ -5,11 +5,13 @@ import type { TransferNote } from "@/lib/notes/transfer"
 
 export function TransferNoteRow({
   note,
+  depth,
   checked,
   disabled,
   onPress,
 }: {
   note: TransferNote
+  depth: number
   checked: boolean
   disabled: boolean
   onPress: () => void
@@ -17,11 +19,14 @@ export function TransferNoteRow({
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityLabel={note.title}
+      accessibilityLabel={[note.title, note.path, note.location]
+        .filter(Boolean)
+        .join(", ")}
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={`min-h-20 flex-row items-center gap-4 border-b border-border px-5 py-4 hover:bg-muted/40 ${
+      style={{ paddingLeft: 12 + Math.min(depth, 8) * 14 }}
+      className={`min-h-11 flex-row items-center gap-2 border-b border-border py-2 pr-3 hover:bg-muted/40 ${
         checked ? "bg-muted/40" : "bg-background"
       }`}
     >
@@ -32,13 +37,13 @@ export function TransferNoteRow({
       >
         {checked && <Check size={14} color="#71717a" strokeWidth={3} />}
       </View>
-      <FileText size={20} color="#71717a" strokeWidth={1.5} />
-      <View className="flex-1 gap-1">
-        <MText numberOfLines={1} className="font-medium">
+      <FileText size={16} color="#71717a" strokeWidth={1.5} />
+      <View className="min-w-0 flex-1">
+        <MText numberOfLines={1} className="text-sm">
           {note.title}
         </MText>
         <MText numberOfLines={1} className="text-xs text-muted-foreground">
-          {note.path || "Root folder"} · {note.location}
+          {note.location}
         </MText>
       </View>
     </Pressable>

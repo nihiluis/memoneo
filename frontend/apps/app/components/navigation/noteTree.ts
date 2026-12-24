@@ -1,77 +1,33 @@
 import type { Note } from "@memoneo/shared"
+import {
+  buildPathTree,
+  flattenPathTree,
+  getDirectorySegments,
+  getFolderId,
+  type PathTreeNode,
+  type PathTreeRow,
+} from "@/lib/notes/pathTree"
 
-export type NoteTreeNode = {
-  id: string
-  name: string
-  folders: NoteTreeNode[]
-  notes: Note[]
-}
-
-export type TreeRow =
-  | {
-      id: string
-      depth: number
-      folder: NoteTreeNode
-      kind: "folder"
-    }
-  | {
-      id: string
-      depth: number
-      kind: "note"
-      note: Note
-    }
+export type NoteTreeNode = PathTreeNode<Note>
+export type TreeRow = PathTreeRow<Note>
 
 export function buildNoteTree(
   notes: Note[],
   folderPaths: readonly string[] = []
-): NoteTreeNode {
-  const root: NoteTreeNode = { id: "", name: "root", folders: [], notes: [] }
-
-  folderPaths.forEach(path => {
-    ensureFolderPath(root, path.split(/[\\/]/).filter(Boolean))
-  })
-
-  notes.forEach(note => {
-    const current = ensureFolderPath(root, getDirectorySegments(note))
-    current.notes.push(note)
-  })
-
-  sortTree(root)
-  return root
+) {
+  return buildPathTree(
+    notes,
+    note => note.file?.path ?? "",
+    getNoteTitle,
+    folderPaths
+  )
 }
 
 export function flattenVisibleTree(
   root: NoteTreeNode,
   expandedFolderIds: Set<string>
 ) {
-  const rows: TreeRow[] = []
-
-  function appendNode(node: NoteTreeNode, depth: number) {
-    node.folders.forEach(folder => {
-      rows.push({
-        id: `folder:${folder.id}`,
-        depth,
-        folder,
-        kind: "folder",
-      })
-
-      if (expandedFolderIds.has(folder.id)) {
-        appendNode(folder, depth + 1)
-      }
-    })
-
-    node.notes.forEach(note => {
-      rows.push({
-        id: `note:${note.id}`,
-        depth,
-        kind: "note",
-        note,
-      })
-    })
-  }
-
-  appendNode(root, 0)
-  return rows
+  return flattenPathTree(root, folderId => expandedFolderIds.has(folderId))
 }
 
 export function getSelectedFolderIds(notes: Note[], selectedNoteId: string) {
@@ -82,7 +38,7 @@ export function getSelectedFolderIds(notes: Note[], selectedNoteId: string) {
 
   const folderIds: string[] = []
   let currentFolderId = ""
-  getDirectorySegments(selectedNote).forEach(segment => {
+  getDirectorySegments(selectedNote.file?.path?.trim() ?? "").forEach(segment => {
     currentFolderId = getFolderId(currentFolderId, segment)
     folderIds.push(currentFolderId)
   })
@@ -90,12 +46,7 @@ export function getSelectedFolderIds(notes: Note[], selectedNoteId: string) {
 }
 
 export function getNoteFolderId(note: Note) {
-  const path = note.file?.path?.trim()
-  if (!path) {
-    return ""
-  }
-
-  return path.split(/[\\/]/).filter(Boolean).join("/")
+  return getDirectorySegments(note.file?.path?.trim() ?? "").join("/")
 }
 
 export function getFolderPathFromId(folderId: string) {
@@ -120,44 +71,4 @@ export function setsAreEqual<T>(left: Set<T>, right: Set<T>) {
     }
   }
   return true
-}
-
-function getDirectorySegments(note: Note) {
-  const path = note.file?.path?.trim()
-  if (!path) {
-    return []
-  }
-
-  const segments = path.split(/[\\/]/).filter(Boolean)
-  return segments
-}
-
-function ensureFolderPath(root: NoteTreeNode, segments: string[]) {
-  let current = root
-
-  segments.forEach(segment => {
-    let folder = current.folders.find(item => item.name === segment)
-    if (!folder) {
-      folder = {
-        id: getFolderId(current.id, segment),
-        name: segment,
-        folders: [],
-        notes: [],
-      }
-      current.folders.push(folder)
-    }
-    current = folder
-  })
-
-  return current
-}
-
-function sortTree(node: NoteTreeNode) {
-  node.folders.sort((a, b) => a.name.localeCompare(b.name))
-  node.notes.sort((a, b) => getNoteTitle(a).localeCompare(getNoteTitle(b)))
-  node.folders.forEach(sortTree)
-}
-
-function getFolderId(parentId: string, segment: string) {
-  return parentId ? `${parentId}/${segment}` : segment
 }

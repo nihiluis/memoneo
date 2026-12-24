@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { MarkdownFileInfo, Note } from "@memoneo/shared"
+import { buildPathTree, flattenPathTree } from "./pathTree"
 import { getTransferNotes, transferId } from "./transfer"
 
 const local = (id?: string): MarkdownFileInfo => ({
@@ -38,4 +39,39 @@ describe("transfer eligibility", () => {
   it("handles empty libraries", () => {
     expect(getTransferNotes("sync", [], [])).toEqual([])
   })
+})
+
+it("groups transfer notes under shared folders and keeps root notes visible", () => {
+  const notes = getTransferNotes(
+    "sync",
+    [
+      { ...local("entry-2025"), path: "Diary/2025" },
+      { ...local("entry-2026"), path: "Diary/2026" },
+      { ...local("inbox"), path: "" },
+    ],
+    [
+      {
+        ...remote("remote-entry"),
+        file: { title: "remote-entry", path: "Diary/2026" },
+      } as Note,
+    ]
+  )
+  const tree = buildPathTree(notes, note => note.path, note => note.title)
+
+  expect(flattenPathTree(tree, () => false).map(row => row.id)).toEqual([
+    "folder:Diary",
+    "note:inbox",
+  ])
+  expect(
+    flattenPathTree(tree, id => id === "Diary" || id === "Diary/2026").map(
+      row => [row.id, row.depth]
+    )
+  ).toEqual([
+    ["folder:Diary", 0],
+    ["folder:Diary/2025", 1],
+    ["folder:Diary/2026", 1],
+    ["note:entry-2026", 2],
+    ["note:remote-entry", 2],
+    ["note:inbox", 0],
+  ])
 })

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { FlatList, Pressable, TextInput, View } from "react-native"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
@@ -6,7 +6,8 @@ import { useAtomValue } from "jotai"
 import { useQuery } from "@tanstack/react-query"
 import { authAtom, tokenAtom } from "@/lib/auth/state"
 import { listTransferNotes } from "@/lib/notes/sync"
-import type { TransferAction } from "@/lib/notes/transfer"
+import { buildPathTree, flattenPathTree } from "@/lib/notes/pathTree"
+import type { TransferAction, TransferNote } from "@/lib/notes/transfer"
 import { useSyncDrawerMutation } from "@/components/navigation/actions/mutations"
 import { MText } from "@/components/reusables/MText"
 import {
@@ -19,8 +20,15 @@ import {
 import { Button } from "@/components/reusables/Button"
 import { TransferListState } from "@/components/transfers/TransferListState"
 import { TransferNoteRow } from "@/components/transfers/TransferNoteRow"
+import { TransferFolderRow } from "@/components/transfers/TransferFolderRow"
 
 const labels = { upload: "Upload", download: "Download", sync: "Sync" }
+const icons = {
+  upload: ArrowUpFromLine,
+  download: ArrowDownToLine,
+  sync: RefreshCw,
+}
+const emptyNotes: TransferNote[] = []
 
 export default function TransferScreen() {
   const insets = useSafeAreaInsets()
@@ -31,6 +39,8 @@ export default function TransferScreen() {
   )
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState("")
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set())
+  const [collapsedResults, setCollapsedResults] = useState<Set<string>>(new Set())
   const [message, setMessage] = useState("")
   const auth = useAtomValue(authAtom)
   const token = useAtomValue(tokenAtom)
@@ -41,9 +51,30 @@ export default function TransferScreen() {
     enabled: auth.isAuthenticated && !!token,
     queryFn: () => listTransferNotes({ token, userId: auth.user.id }, action),
   })
-  const notes = query.data ?? []
-  const visible = notes.filter(note =>
-    `${note.title} ${note.path}`.toLowerCase().includes(search.toLowerCase())
+  const notes = query.data ?? emptyNotes
+  const searchTerm = search.trim().toLowerCase()
+  const searching = !!searchTerm
+  const matchingNotes = useMemo(
+    () =>
+      searching
+        ? notes.filter(note =>
+            `${note.title} ${note.path}`.toLowerCase().includes(searchTerm)
+          )
+        : notes,
+    [notes, searching, searchTerm]
+  )
+  const tree = useMemo(
+    () => buildPathTree(matchingNotes, note => note.path, note => note.title),
+    [matchingNotes]
+  )
+  const isFolderExpanded = useCallback(
+    (folderId: string) =>
+      searching ? !collapsedResults.has(folderId) : expandedFolders.has(folderId),
+    [searching, collapsedResults, expandedFolders]
+  )
+  const rows = useMemo(
+    () => flattenPathTree(tree, isFolderExpanded),
+    [tree, isFolderExpanded]
   )
   const selectedIds = new Set(
     notes.filter(note => selected.has(note.id)).map(note => note.id)
@@ -79,12 +110,16 @@ export default function TransferScreen() {
 
   const hasError = !!query.error
   const loading = query.isPending && auth.isAuthenticated && !!token
-  const icons = {
-    upload: ArrowUpFromLine,
-    download: ArrowDownToLine,
-    sync: RefreshCw,
+
+  function toggleFolder(folderId: string) {
+    const updateFolders = searching ? setCollapsedResults : setExpandedFolders
+    updateFolders(current => {
+      const next = new Set(current)
+      if (next.has(folderId)) next.delete(folderId)
+      else next.add(folderId)
+      return next
+    })
   }
-  const ActionIcon = icons[action]
 
   return (
     <View
@@ -92,100 +127,94 @@ export default function TransferScreen() {
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <Stack.Screen options={{ headerShown: false }} />
-      <View className="w-full max-w-5xl flex-1 self-center px-4 py-5 sm:px-8 sm:py-8">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to notes"
-          onPress={() => router.back()}
-          className="mb-6 min-h-10 flex-row items-center gap-2 self-start rounded-md pr-3 hover:opacity-70"
-        >
-          <ArrowLeft size={18} color="#71717a" />
-          <MText className="text-sm text-muted-foreground">Back to notes</MText>
-        </Pressable>
-        <View className="mb-6 gap-2">
-          <MText className="text-3xl font-semibold tracking-tight">
-            Your notes, everywhere.
-          </MText>
-          <MText className="text-sm leading-6 text-muted-foreground">
-            Choose what moves between this device and your remote library.
-          </MText>
-        </View>
-        <View
-          accessibilityRole="tablist"
-          className="mb-5 flex-row gap-1 self-start rounded-xl bg-muted p-1"
-        >
-          {(Object.keys(labels) as TransferAction[]).map(kind => {
-            const Icon = icons[kind]
-            return (
-              <Pressable
-                key={kind}
-                accessibilityRole="tab"
-                accessibilityState={{
-                  selected: action === kind,
-                  disabled: isSyncing,
-                }}
-                disabled={isSyncing}
-                className={`min-h-11 flex-row items-center justify-center gap-2 rounded-lg px-4 ${
-                  action === kind ? "bg-background" : "hover:opacity-70"
-                }`}
-                onPress={() => {
-                  setAction(kind)
-                  setSelected(new Set())
-                  setMessage("")
-                }}
-              >
-                <Icon size={16} color="#71717a" />
-                <MText
-                  className={`text-sm ${
-                    action === kind ? "font-semibold" : "text-muted-foreground"
+      <View className="w-full max-w-5xl flex-1 self-center px-3 py-3 sm:px-6 sm:py-4">
+        <View className="mb-3 flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to notes"
+              onPress={() => {
+                if (router.canGoBack()) router.back()
+                else router.replace("/")
+              }}
+              className="h-10 w-10 items-center justify-center rounded-md hover:bg-muted"
+            >
+              <ArrowLeft size={20} color="#71717a" />
+            </Pressable>
+            <MText accessibilityRole="header" className="text-xl font-semibold">
+              Transfer notes
+            </MText>
+          </View>
+          <View
+            accessibilityRole="tablist"
+            className="flex-row gap-1 self-start rounded-lg bg-muted p-1"
+          >
+            {(Object.keys(labels) as TransferAction[]).map(kind => {
+              const Icon = icons[kind]
+              return (
+                <Pressable
+                  key={kind}
+                  accessibilityRole="tab"
+                  accessibilityState={{
+                    selected: action === kind,
+                    disabled: isSyncing,
+                  }}
+                  disabled={isSyncing}
+                  className={`min-h-9 flex-row items-center justify-center gap-2 rounded-md px-3 ${
+                    action === kind ? "bg-background" : "hover:opacity-70"
                   }`}
+                  onPress={() => {
+                    setAction(kind)
+                    setSelected(new Set())
+                    setMessage("")
+                  }}
                 >
-                  {labels[kind]}
-                </MText>
-              </Pressable>
-            )
-          })}
+                  <Icon size={15} color="#71717a" />
+                  <MText
+                    className={`text-sm ${
+                      action === kind ? "font-semibold" : "text-muted-foreground"
+                    }`}
+                  >
+                    {labels[kind]}
+                  </MText>
+                </Pressable>
+              )
+            })}
+          </View>
         </View>
-        <View className="mb-5 flex-row items-start gap-3">
-          <ActionIcon size={18} color="#71717a" />
-          <MText className="flex-1 text-sm leading-5 text-muted-foreground">
-            {action === "download"
-              ? "Bring remote notes that are missing on this device into your local library."
-              : action === "upload"
-              ? "Back up new notes from this device to your remote library."
-              : "Send local changes and receive remote updates. Local changes take priority."}
-          </MText>
-        </View>
-        <View className="flex-1 overflow-hidden rounded-2xl border border-border bg-background">
-          <View className="gap-4 border-b border-border p-4 sm:p-5">
-            <View className="min-h-11 flex-row items-center gap-3 rounded-lg border border-border px-3">
-              <Search size={17} color="#71717a" />
+        <View className="flex-1 overflow-hidden rounded-xl border border-border bg-background">
+          <View className="gap-1 border-b border-border p-2 sm:flex-row sm:items-center sm:gap-4 sm:px-3">
+            <View className="min-h-10 flex-row items-center gap-2 rounded-md border border-border px-3 sm:flex-1">
+              <Search size={16} color="#71717a" />
               <TextInput
                 accessibilityLabel="Search notes"
                 placeholder="Search notes or folders…"
                 placeholderTextColor="#71717a"
                 value={search}
-                onChangeText={setSearch}
-                className="min-h-11 flex-1 text-sm text-foreground web:outline-none"
+                onChangeText={value => {
+                  setSearch(value)
+                  setCollapsedResults(new Set())
+                }}
+                className="min-h-10 flex-1 text-sm text-foreground web:outline-none"
               />
             </View>
-            <View className="flex-row flex-wrap items-center justify-between gap-2">
-              <MText className="text-xs text-muted-foreground">
-                {hasError || loading
-                  ? "Your library"
-                  : `${notes.length} notes available · ${selectedIds.size} selected`}
-              </MText>
-              <View className="flex-row gap-4">
+            <View className="flex-row flex-wrap items-center justify-between gap-x-3 px-1">
+              {!hasError && !loading && (
+                <MText className="text-xs text-muted-foreground">
+                  {notes.length} notes · {selectedIds.size} selected
+                </MText>
+              )}
+              <View className="flex-row gap-3">
                 <Pressable
                   accessibilityRole="button"
-                  disabled={disabled || !visible.length}
+                  disabled={disabled || !matchingNotes.length}
                   className="min-h-8 justify-center disabled:opacity-40"
                   onPress={() =>
-                    setSelected(new Set(visible.map(note => note.id)))
+                    setSelected(new Set(matchingNotes.map(note => note.id)))
                   }
                 >
                   <MText className="text-xs font-medium">
-                    Select {search ? "results" : "all"}
+                    Select {searching ? "results" : "all"}
                   </MText>
                 </Pressable>
                 {!!selectedIds.size && (
@@ -206,11 +235,11 @@ export default function TransferScreen() {
           <FlatList
             style={{ flex: 1 }}
             contentContainerStyle={
-              visible.length && !hasError ? undefined : { flexGrow: 1 }
+              rows.length && !hasError ? undefined : { flexGrow: 1 }
             }
-            data={hasError ? [] : visible}
+            data={hasError ? [] : rows}
             extraData={selected}
-            keyExtractor={note => note.id}
+            keyExtractor={row => row.id}
             initialNumToRender={20}
             maxToRenderPerBatch={20}
             windowSize={7}
@@ -219,29 +248,44 @@ export default function TransferScreen() {
                 loading={loading}
                 error={hasError}
                 signedIn={auth.isAuthenticated && !!token}
-                searching={!!search}
+                searching={searching}
                 retry={() => {
                   void query.refetch()
                 }}
               />
             }
-            renderItem={({ item }) => (
-              <TransferNoteRow
-                note={item}
-                checked={selected.has(item.id)}
-                disabled={isSyncing}
-                onPress={() =>
-                  setSelected(current => {
-                    const next = new Set(current)
-                    if (next.has(item.id)) next.delete(item.id)
-                    else next.add(item.id)
-                    return next
-                  })
-                }
-              />
-            )}
+            renderItem={({ item }) => {
+              if (item.kind === "folder") {
+                return (
+                  <TransferFolderRow
+                    name={item.folder.name}
+                    path={item.folder.id}
+                    depth={item.depth}
+                    expanded={isFolderExpanded(item.folder.id)}
+                    onPress={() => toggleFolder(item.folder.id)}
+                  />
+                )
+              }
+
+              return (
+                <TransferNoteRow
+                  note={item.note}
+                  depth={item.depth}
+                  checked={selected.has(item.note.id)}
+                  disabled={isSyncing}
+                  onPress={() =>
+                    setSelected(current => {
+                      const next = new Set(current)
+                      if (next.has(item.note.id)) next.delete(item.note.id)
+                      else next.add(item.note.id)
+                      return next
+                    })
+                  }
+                />
+              )
+            }}
           />
-          <View className="gap-3 border-t border-border p-4 sm:p-5">
+          <View className="gap-2 border-t border-border p-2 sm:px-3">
             {!!message && (
               <MText
                 accessibilityLiveRegion="polite"
@@ -250,15 +294,17 @@ export default function TransferScreen() {
                 {message}
               </MText>
             )}
-            <View className="flex-row flex-wrap items-center justify-between gap-3">
-              <MText
-                accessibilityLiveRegion="polite"
-                className="text-xs text-muted-foreground"
-              >
-                {isSyncing
-                  ? `${labels[action]} in progress…`
-                  : "Choose individual notes or transfer all."}
-              </MText>
+            <View className="flex-row flex-wrap items-center justify-end gap-x-4 gap-y-2">
+              {(isSyncing || action === "sync") && (
+                <MText
+                  accessibilityLiveRegion="polite"
+                  className="mr-auto text-xs text-muted-foreground"
+                >
+                  {isSyncing
+                    ? `${labels[action]} in progress…`
+                    : "Local changes take priority."}
+                </MText>
+              )}
               <View className="flex-row flex-wrap gap-2">
                 <Button
                   variant="outline"
