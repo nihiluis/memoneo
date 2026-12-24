@@ -48,6 +48,7 @@ export function TransferFolderRow({
         accessibilityRole="button"
         accessibilityLabel={folder.id}
         accessibilityState={{ expanded }}
+        aria-expanded={expanded}
         onPress={onToggleFolder}
         className="min-h-10 min-w-0 flex-1 flex-row items-center gap-2 rounded-md px-2 hover:bg-muted"
       >

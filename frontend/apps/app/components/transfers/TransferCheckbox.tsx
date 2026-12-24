@@ -19,6 +19,7 @@ export function TransferCheckbox({
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked, disabled }}
+      aria-checked={checked}
       disabled={disabled}
       onPress={onPress}
       className="h-10 w-10 items-center justify-center rounded-md hover:bg-muted disabled:opacity-40"
