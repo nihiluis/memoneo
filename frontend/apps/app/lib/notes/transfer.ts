@@ -5,8 +5,8 @@ export type TransferNote = {
   id: string
   title: string
   path: string
-  location: string
-}
+  body: string
+} & ({ source: "local" } | { source: "remote"; bodyIv: string })
 export const transferId = (file: MarkdownFileInfo) =>
   file.metadata.id || localNoteId(file)
 
@@ -21,22 +21,25 @@ export function getTransferNotes(
       ? []
       : files
           .filter(file => action === "sync" || !file.metadata.id)
-          .map(file => ({
+          .map((file): TransferNote => ({
             id: transferId(file),
             title: file.metadata.title || file.fileName,
             path: file.path,
-            location: "On this device",
+            source: "local",
+            body: file.text,
           }))
   const missing =
     action === "upload"
       ? []
       : remote
           .filter(note => !note.archived && !localIds.has(note.id))
-          .map(note => ({
+          .map((note): TransferNote => ({
             id: note.id,
             title: note.title,
             path: note.file?.path || "",
-            location: "Remote only",
+            source: "remote",
+            body: note.body,
+            bodyIv: note.body_iv,
           }))
   return [...local, ...missing].sort((a, b) => a.title.localeCompare(b.title))
 }

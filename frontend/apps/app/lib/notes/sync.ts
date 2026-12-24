@@ -6,7 +6,7 @@ import {
   type NoteFileData,
   type NoteInput,
 } from "@memoneo/shared"
-import { transferId, type TransferAction } from "./transfer"
+import { transferId, type TransferAction, type TransferNote } from "./transfer"
 import { randomUUID } from "expo-crypto"
 
 import enckey from "@/modules/enckey"
@@ -446,7 +446,7 @@ async function writeRemoteNoteToLocal(note: Note) {
   })
 }
 
-async function decryptRemoteNote(note: Note) {
+async function decryptRemoteNote(note: Pick<Note, "body" | "body_iv">) {
   return enckey.decryptText(note.body, note.body_iv)
 }
 
@@ -465,4 +465,10 @@ export async function listTransferNotes(auth: SyncAuth, action: TransferAction) 
     getRemoteNotes(createApiClient(auth.token, getApiUrl(""))),
   ])
   return getTransferNotes(action, files, remote)
+}
+
+export async function readTransferNote(note: TransferNote) {
+  return note.source === "local"
+    ? note.body
+    : decryptRemoteNote({ body: note.body, body_iv: note.bodyIv })
 }

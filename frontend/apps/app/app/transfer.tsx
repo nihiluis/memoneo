@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query"
 import { authAtom, tokenAtom } from "@/lib/auth/state"
 import { listTransferNotes } from "@/lib/notes/sync"
 import { buildPathTree, flattenPathTree } from "@/lib/notes/pathTree"
+import { toggleTransferSelection } from "@/lib/notes/transferSelection"
 import type { TransferAction, TransferNote } from "@/lib/notes/transfer"
 import { useSyncDrawerMutation } from "@/components/navigation/actions/mutations"
 import { MText } from "@/components/reusables/MText"
@@ -20,6 +21,7 @@ import {
 import { Button } from "@/components/reusables/Button"
 import { TransferListState } from "@/components/transfers/TransferListState"
 import { TransferNoteRow } from "@/components/transfers/TransferNoteRow"
+import { TransferNotePreview } from "@/components/transfers/TransferNotePreview"
 import { TransferFolderRow } from "@/components/transfers/TransferFolderRow"
 
 const labels = { upload: "Upload", download: "Download", sync: "Sync" }
@@ -42,6 +44,7 @@ export default function TransferScreen() {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set())
   const [collapsedResults, setCollapsedResults] = useState<Set<string>>(new Set())
   const [message, setMessage] = useState("")
+  const [previewId, setPreviewId] = useState<string>()
   const auth = useAtomValue(authAtom)
   const token = useAtomValue(tokenAtom)
   const router = useRouter()
@@ -51,7 +54,11 @@ export default function TransferScreen() {
     enabled: auth.isAuthenticated && !!token,
     queryFn: () => listTransferNotes({ token, userId: auth.user.id }, action),
   })
+  const signedIn = auth.isAuthenticated && !!token
   const notes = query.data ?? emptyNotes
+  const previewNote = signedIn && previewId
+    ? notes.find(note => note.id === previewId)
+    : undefined
   const searchTerm = search.trim().toLowerCase()
   const searching = !!searchTerm
   const matchingNotes = useMemo(
@@ -111,6 +118,10 @@ export default function TransferScreen() {
   const hasError = !!query.error
   const loading = query.isPending && auth.isAuthenticated && !!token
 
+  function toggleSelection(ids: readonly string[]) {
+    setSelected(current => toggleTransferSelection(current, ids))
+  }
+
   function toggleFolder(folderId: string) {
     const updateFolders = searching ? setCollapsedResults : setExpandedFolders
     updateFolders(current => {
@@ -127,6 +138,13 @@ export default function TransferScreen() {
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >
       <Stack.Screen options={{ headerShown: false }} />
+      {previewNote && (
+        <TransferNotePreview
+          key={previewNote.id}
+          note={previewNote}
+          onClose={() => setPreviewId(undefined)}
+        />
+      )}
       <View className="w-full max-w-5xl flex-1 self-center px-3 py-3 sm:px-6 sm:py-4">
         <View className="mb-3 flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <View className="flex-row items-center gap-2">
@@ -166,6 +184,7 @@ export default function TransferScreen() {
                   onPress={() => {
                     setAction(kind)
                     setSelected(new Set())
+                    setPreviewId(undefined)
                     setMessage("")
                   }}
                 >
@@ -247,7 +266,7 @@ export default function TransferScreen() {
               <TransferListState
                 loading={loading}
                 error={hasError}
-                signedIn={auth.isAuthenticated && !!token}
+                signedIn={signedIn}
                 searching={searching}
                 retry={() => {
                   void query.refetch()
@@ -258,11 +277,14 @@ export default function TransferScreen() {
               if (item.kind === "folder") {
                 return (
                   <TransferFolderRow
-                    name={item.folder.name}
-                    path={item.folder.id}
+                    folder={item.folder}
                     depth={item.depth}
                     expanded={isFolderExpanded(item.folder.id)}
-                    onPress={() => toggleFolder(item.folder.id)}
+                    selected={selected}
+                    disabled={disabled}
+                    searching={searching}
+                    onToggleFolder={() => toggleFolder(item.folder.id)}
+                    onToggleSelection={toggleSelection}
                   />
                 )
               }
@@ -272,15 +294,9 @@ export default function TransferScreen() {
                   note={item.note}
                   depth={item.depth}
                   checked={selected.has(item.note.id)}
-                  disabled={isSyncing}
-                  onPress={() =>
-                    setSelected(current => {
-                      const next = new Set(current)
-                      if (next.has(item.note.id)) next.delete(item.note.id)
-                      else next.add(item.note.id)
-                      return next
-                    })
-                  }
+                  disabled={disabled}
+                  onToggleSelection={() => toggleSelection([item.note.id])}
+                  onPreview={() => setPreviewId(item.note.id)}
                 />
               )
             }}
