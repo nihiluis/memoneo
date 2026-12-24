@@ -75,3 +75,18 @@ it("groups transfer notes under shared folders and keeps root notes visible", ()
     ["note:inbox", 0],
   ])
 })
+
+it("uses the local body for linked notes and keeps remote preview data encrypted", () => {
+  const notes = getTransferNotes(
+    "sync",
+    [{ ...local("linked"), text: "local body" }],
+    [
+      { ...remote("linked"), body: "old encrypted body", body_iv: "old iv" },
+      { ...remote("missing"), body: "encrypted body", body_iv: "iv" },
+    ]
+  )
+  expect(notes).toMatchObject([
+    { id: "linked", source: "local", body: "local body" },
+    { id: "missing", source: "remote", body: "encrypted body", bodyIv: "iv" },
+  ])
+})
