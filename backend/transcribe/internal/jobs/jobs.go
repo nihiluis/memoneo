@@ -10,10 +10,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/asr"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/audio"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/logger"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/store"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/asr"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/audio"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/logger"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/store"
 	"go.uber.org/zap"
 )
 

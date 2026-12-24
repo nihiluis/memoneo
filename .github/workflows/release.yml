@@ -10,6 +10,7 @@ on:
   push:
     tags:
       - "backend@v*"
+      - "transcribe@v*"
       - "cli@v*"
       - "app@v*"
       - "shared@v*"
@@ -56,11 +57,13 @@ jobs:
         run: corepack enable
 
       - name: Set up Go
-        if: env.PACKAGE == 'backend' || env.PACKAGE == 'shared' || env.PACKAGE == 'cli'
+        if: env.PACKAGE == 'backend' || env.PACKAGE == 'transcribe' || env.PACKAGE == 'shared' || env.PACKAGE == 'cli'
         uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: backend/go.sum
+          cache-dependency-path: |
+            backend/go.sum
+            backend/transcribe/go.sum
 
       - name: Set up Java
         if: env.PACKAGE == 'app'
@@ -74,7 +77,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Log in to GHCR
-        if: env.PACKAGE == 'backend'
+        if: env.PACKAGE == 'backend' || env.PACKAGE == 'transcribe'
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Check backend
@@ -106,6 +109,34 @@ jobs:
           docker push "${image}:${TAG_SAFE}"
           docker push "${image}:latest"
           docker save "memoneo-backend:${TAG_SAFE}" | gzip > "dist/memoneo-backend-${TAG_SAFE}.tar.gz"
+
+      - name: Check transcribe
+        if: env.PACKAGE == 'transcribe'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd backend/transcribe
+          go test ./...
+          go vet ./...
+          go build ./...
+          test -z "$(gofmt -l .)"
+
+      - name: Build transcribe image
+        if: env.PACKAGE == 'transcribe'
+        run: docker build --tag "memoneo-transcribe:${TAG_SAFE}" backend/transcribe
+
+      - name: Publish transcribe image
+        if: env.PACKAGE == 'transcribe'
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          image="ghcr.io/${owner}/memoneo-transcribe"
+          for tag in "v${VERSION}" "${TAG_SAFE}" latest; do
+            docker tag "memoneo-transcribe:${TAG_SAFE}" "${image}:${tag}"
+            docker push "${image}:${tag}"
+          done
+          docker save "memoneo-transcribe:${TAG_SAFE}" | gzip > "dist/memoneo-transcribe-${TAG_SAFE}.tar.gz"
 
       - name: Install frontend dependencies
         if: env.PACKAGE == 'cli' || env.PACKAGE == 'app' || env.PACKAGE == 'shared'

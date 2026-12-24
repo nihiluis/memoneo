@@ -29,6 +29,7 @@ jobs:
 
           declare -A packages=(
             ["backend"]="backend/package.json"
+            ["transcribe"]="backend/transcribe/package.json"
             ["cli"]="frontend/apps/cli/package.json"
             ["app"]="frontend/apps/app/package.json"
             ["shared"]="frontend/packages/shared/package.json"

@@ -31,14 +31,31 @@ services:
       AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-memoneo-auth}
       AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-memoneo}
       ALLOW_ORIGINS: ${API_ALLOW_ORIGINS:-http://localhost:8081|http://localhost:8080}
-      TRANSCRIBE_ENABLED: ${TRANSCRIBE_ENABLED:-false}
     ports:
       - "8080:8080"
+    labels:
+      - docker-volume-backup.stop-during-backup=true
+    restart: unless-stopped
+
+  # Optional: docker compose --profile transcribe up
+  transcribe:
+    profiles: [transcribe]
+    build:
+      context: ./transcribe
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PORT: "8075"
+      AUTH_API_URL: http://backend:8080/auth
+      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-memoneo-auth}
+      AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-memoneo}
+      ALLOW_ORIGINS: ${API_ALLOW_ORIGINS:-http://localhost:8081|http://localhost:8080}
+    ports:
+      - "8075:8075"
     volumes:
       - transcribe_data:/data
       - transcribe_models:/models
-    labels:
-      - docker-volume-backup.stop-during-backup=true
     restart: unless-stopped
 
 volumes:

@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.27.0",
   "workspaces": [
     "backend",
+    "backend/transcribe",
     "frontend/apps/*",
     "frontend/packages/*"
   ],

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/asr"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/asr"
 )
 
 type HTTP struct {
@@ -44,7 +44,7 @@ func LoadHTTP() *HTTP {
 }
 
 func LoadAuth() *Auth {
-	authAPIURL := strings.TrimRight(envWithDefault("AUTH_API_URL", "http://localhost:8089"), "/")
+	authAPIURL := strings.TrimRight(envWithDefault("AUTH_API_URL", "http://localhost:8080/auth"), "/")
 	return &Auth{
 		JWKSURL:  envWithDefault("AUTH_JWKS_URL", authAPIURL+"/.well-known/jwks.json"),
 		Issuer:   envWithDefault("AUTH_JWT_ISSUER", "memoneo-auth"),
