@@ -18,6 +18,7 @@ import { useSetAtom } from "jotai"
 import { THEME_COLORS } from "@/constants/theme"
 import { hydrateLanguagePreferenceAtom, loadLanguagePreference } from "@/lib/i18n"
 import { loadBackendUrls } from "@/lib/settings/urls"
+import { loadThemePreference } from "@/lib/theme/preference"
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync()
@@ -31,7 +32,7 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   })
-  // Saved backend URLs and language must be known before rendering or making requests.
+  // Saved backend URLs, language, and theme must be known before rendering or making requests.
   const hydrateLanguage = useSetAtom(hydrateLanguagePreferenceAtom)
   const [startupLoaded, setStartupLoaded] = useState(false)
   const loaded = fontsLoaded && startupLoaded
@@ -40,6 +41,7 @@ export default function RootLayout() {
     void Promise.all([
       loadBackendUrls(),
       loadLanguagePreference().then(hydrateLanguage),
+      loadThemePreference(),
     ]).then(() => setStartupLoaded(true))
   }, [hydrateLanguage])
 

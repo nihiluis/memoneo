@@ -44,6 +44,7 @@ export const en = {
   "settings.title": "Settings",
   "settings.backToSettings": "Back to settings",
   "settings.backendConnection": "Backend connection",
+  "settings.darkMode": "Dark mode",
   "settings.language": "Language",
   "settings.languageSystem": "System default",
   "settings.languageSystemWithLocale": "System ({language})",

@@ -24,6 +24,7 @@ export const Modal = (props: HostProps) =>
 export const Pressable = host("Pressable")
 export const TextInput = host("TextInput")
 export const ScrollView = host("ScrollView")
+export const Switch = host("Switch")
 export const ActivityIndicator = host("ActivityIndicator")
 
 export const Dimensions = { get: () => ({ width: 400, height: 800 }) }

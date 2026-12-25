@@ -46,6 +46,7 @@ export const es: Translations = {
   "settings.title": "Ajustes",
   "settings.backToSettings": "Volver a ajustes",
   "settings.backendConnection": "Conexión del servidor",
+  "settings.darkMode": "Modo oscuro",
   "settings.language": "Idioma",
   "settings.languageSystem": "Predeterminado del sistema",
   "settings.languageSystemWithLocale": "Sistema ({language})",

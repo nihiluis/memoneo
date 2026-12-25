@@ -1,14 +1,19 @@
 import { useCallback } from "react"
-import { Uniwind, useUniwind } from "uniwind"
+import { useUniwind } from "uniwind"
+
+import {
+  saveThemePreference,
+  type ThemePreference,
+} from "@/lib/theme/preference"
 
 export function useColorScheme() {
   const { theme } = useUniwind()
   const colorScheme = theme === "light" ? "light" : "dark"
-  const setColorScheme = useCallback((value: "light" | "dark" | "system") => {
-    Uniwind.setTheme(value)
+  const setColorScheme = useCallback((value: ThemePreference) => {
+    saveThemePreference(value)
   }, [])
   const toggleColorScheme = useCallback(() => {
-    Uniwind.setTheme(colorScheme === "dark" ? "light" : "dark")
+    saveThemePreference(colorScheme === "dark" ? "light" : "dark")
   }, [colorScheme])
 
   return {

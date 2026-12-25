@@ -46,6 +46,7 @@ export const de: Translations = {
   "settings.title": "Einstellungen",
   "settings.backToSettings": "Zurück zu den Einstellungen",
   "settings.backendConnection": "Backend-Verbindung",
+  "settings.darkMode": "Dunkelmodus",
   "settings.language": "Sprache",
   "settings.languageSystem": "Systemsprache",
   "settings.languageSystemWithLocale": "System ({language})",

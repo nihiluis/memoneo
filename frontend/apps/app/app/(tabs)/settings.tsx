@@ -21,6 +21,7 @@ import { ChevronRight, Menu } from "lucide-react-native"
 import { Pressable, ScrollView, Switch, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
 import { SafeAreaView } from "@/components/ui/SafeAreaView"
+import { DarkModeSettings } from "@/components/settings/DarkModeSettings"
 import { LanguageSettings } from "@/components/settings/LanguageSettings"
 import { useI18n } from "@/lib/i18n"
 
@@ -117,6 +118,7 @@ export default function SettingsScreen() {
           <MText className="text-lg font-semibold">{t("settings.backendConnection")}</MText>
           <ChevronRight size={20} color="#a1a1aa" />
         </Pressable>
+        <DarkModeSettings />
         <LanguageSettings />
         {systemReducesMotion && (
           <View className="mx-4 mt-3 min-h-14 flex-row items-center justify-between gap-4 rounded-md border border-border p-4">
