@@ -43,7 +43,7 @@ vi.doMock("@/components/ui/SafeAreaView", async () => ({
   SafeAreaView: (await import("react-native")).View,
 }))
 
-vi.doMock("@/lib/planner/usePlannerSync", () => ({ usePlannerSync: () => false }))
+vi.doMock("@/components/sync/SyncStatus", () => ({ SyncStatus: () => null }))
 vi.doMock("@/lib/alert", () => ({ Alert: { alert: (_title: string, _message: string, buttons: { onPress?: () => void }[]) => buttons[1].onPress?.() } }))
 
 const { PlannerScreen } = await import("./PlannerScreen")

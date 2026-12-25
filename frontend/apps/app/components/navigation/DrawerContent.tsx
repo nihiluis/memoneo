@@ -2,6 +2,7 @@ import type { Note } from "@memoneo/shared"
 import { useSegments } from "expo-router"
 import { memo } from "react"
 import { StyleSheet, View } from "react-native"
+import { SyncStatus } from "@/components/sync/SyncStatus"
 import { SafeAreaView } from "@/components/ui/SafeAreaView"
 import { isFocusedRoutePlanner } from "@/lib/navigation/isPlanner"
 
@@ -38,6 +39,7 @@ function DrawerContentComponent({ onOpenNoteOptions }: DrawerContentProps) {
         )}
       </View>
       {!isPlanner && <WebFileActions />}
+      <SyncStatus section={isPlanner ? "planner" : "notes"} />
     </SafeAreaView>
   )
 }

@@ -6,11 +6,11 @@ import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 import { useAppDrawer } from "@/components/navigation/AppDrawer"
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
+import { SyncStatus } from "@/components/sync/SyncStatus"
 import { SafeAreaView } from "@/components/ui/SafeAreaView"
 import { PLANNER_ITEMS_QUERY_KEY, PLANNER_SYNC_QUERY_KEY, usePlannerItemsQuery } from "@/lib/planner/query"
 import { savePlannerChange } from "@/lib/planner/storage"
 import { useOpenPlannerView } from "@/lib/planner/useOpenPlannerView"
-import { usePlannerSync } from "@/lib/planner/usePlannerSync"
 import { parsePlannerView, plannerViews } from "@/lib/planner/view"
 
 import { PlannerList } from "./PlannerList"
@@ -23,7 +23,6 @@ export function PlannerScreen() {
   const openView = useOpenPlannerView(view)
   const queryClient = useQueryClient()
   const items = usePlannerItemsQuery()
-  const syncFailing = usePlannerSync()
   const change = useMutation({
     mutationFn: savePlannerChange,
     networkMode: "always",
@@ -45,9 +44,10 @@ export function PlannerScreen() {
         >
           <Menu size={24} color="#a1a1aa" />
         </Pressable>
-        <MText accessibilityRole="header" className="text-lg font-semibold">
+        <MText accessibilityRole="header" className="flex-1 text-lg font-semibold">
           {permanent ? plannerViews.find(({ id }) => id === view)?.title : "Planner"}
         </MText>
+        {!permanent && <SyncStatus compact />}
       </View>
       {!permanent && (
         <View accessibilityRole="tablist" className="flex-row border-b border-border px-4">
@@ -72,11 +72,6 @@ export function PlannerScreen() {
               <MText accessibilityLiveRegion="polite">Couldn’t load your planner.</MText>
               <Button variant="outline" onPress={() => void items.refetch()}><MText>Retry</MText></Button>
             </View>
-          )}
-          {syncFailing && (
-            <MText accessibilityLiveRegion="polite" className="mb-4 text-sm text-muted-foreground">
-              Can’t sync right now. Your changes are saved on this device.
-            </MText>
           )}
           {change.isError && (
             <MText accessibilityLiveRegion="polite" className="mb-4 text-destructive">
