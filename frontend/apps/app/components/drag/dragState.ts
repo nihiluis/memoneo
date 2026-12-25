@@ -1,14 +1,16 @@
 import type { Note } from "@memoneo/shared"
 import { atom } from "jotai"
 
+import type { Goal } from "@/lib/planner/items"
 import type { PaletteName } from "@/lib/theme/palette"
 
 export type DragItem = { label: string; color: PaletteName } & (
   | { kind: "note"; note: Note }
   | { kind: "line"; text: string }
+  | { kind: "goal"; goal: Goal }
 )
 
-/** Target ids say what a drop does: `folder:<path>`, `bin` or `day:<YYYY-MM-DD>`. */
+/** Target ids say what a drop does: `folder:<path>`, `bin` or `day:<YYYY-MM-DD>`. Those for goals are in `lib/planner/goalTree`. */
 export const BIN_TARGET = "bin"
 export const folderTarget = (path: string) => `folder:${path}`
 export const dayTarget = (day: string) => `day:${day}`

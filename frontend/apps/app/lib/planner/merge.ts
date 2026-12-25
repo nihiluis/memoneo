@@ -1,10 +1,19 @@
-import type { PlannerConflict, PlannerItem, PlannerItemType } from "./items"
+import type { Goal, GoalFolder, PlannerConflict, PlannerItem, PlannerItemType } from "./items"
 
 type Field = keyof PlannerConflict
+type QuietField = "folderId" | "parentId" | "hidden" | "order"
 
 const FIELDS: Record<PlannerItemType, readonly Field[]> = {
   todo: ["title", "description", "dueDate", "completedAt"],
   goal: ["title", "description", "completedAt"],
+  folder: ["title"],
+}
+
+/** Fields that are not worth asking about: when both sides changed one, the remote value is used. */
+const QUIET_FIELDS: Record<PlannerItemType, readonly QuietField[]> = {
+  todo: [],
+  goal: ["folderId", "hidden", "order"],
+  folder: ["parentId", "hidden"],
 }
 
 /** A deleted item, or one that never existed, is `null`. */
@@ -12,7 +21,7 @@ export type PlannerItemState = PlannerItem | null
 
 export function isSamePlannerItem(a: PlannerItemState, b: PlannerItemState) {
   if (!a || !b) return a === b
-  return FIELDS[a.type].every(field => getValue(a, field) === getValue(b, field))
+  return [...FIELDS[a.type], ...QUIET_FIELDS[a.type]].every(field => getValue(a, field) === getValue(b, field))
 }
 
 /**
@@ -50,6 +59,12 @@ export function mergePlannerItem({ base, local, remote, conflict }: {
     }
   }
 
+  for (const field of QUIET_FIELDS[remote.type]) {
+    const before = base ? getValue(base, field) : undefined
+    const ours = getValue(local, field)
+    if (ours !== before && getValue(remote, field) === before) merged[field] = ours ?? undefined
+  }
+
   const item = merged as PlannerItem
   return { item, conflict: openConflict(item, losing as PlannerConflict) }
 }
@@ -63,8 +78,9 @@ export function applyPlannerConflict(item: PlannerItem, conflict: PlannerConflic
   return resolved as PlannerItem
 }
 
-function getValue(item: PlannerItem, field: Field): string | null {
-  return (item as PlannerConflict)[field] ?? null
+function getValue<F extends Field | QuietField>(item: PlannerItem, field: F) {
+  type Values = PlannerConflict & Pick<Goal, "folderId" | "hidden" | "order"> & Pick<GoalFolder, "parentId">
+  return (item as Values)[field] ?? null
 }
 
 function emptyValue(field: Field) {

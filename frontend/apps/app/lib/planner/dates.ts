@@ -36,6 +36,13 @@ export function formatDueDate(day: string, today: string) {
   })
 }
 
+/** Names the day of a completion for use after a verb, as in "Completed today". */
+export function formatCompletionDate(completedAt: string, today: string) {
+  const day = toDay(new Date(completedAt))
+  const date = formatDueDate(day, today)
+  return day === today || day === addDays(today, -1) ? date.toLowerCase() : date
+}
+
 /** Weeks of a month starting on Monday; days outside the month are `null`. */
 export function getMonthWeeks(year: number, month: number): (string | null)[][] {
   const leading = (new Date(year, month, 1).getDay() + 6) % 7

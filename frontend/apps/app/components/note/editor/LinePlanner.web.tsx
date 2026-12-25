@@ -60,7 +60,7 @@ export function LinePlanner({ body, color, input, children }: LinePlannerProps) 
       })
       return refresh()
     },
-    onError: error => Alert.alert("Couldn’t add the to-do", String(error)),
+    onError: error => Alert.alert("Couldn’t add the todo", String(error)),
   })
 
   const { gesture, onLayout, wasDragged } = usePickUp({

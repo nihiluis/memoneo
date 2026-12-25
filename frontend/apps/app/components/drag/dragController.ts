@@ -15,9 +15,9 @@ import { BLOCK_HEIGHT, type BlockMotion } from "./HeldBlock"
 
 const MAX_WIDTH = 300
 /** A line is picked up by its small handle, which says nothing about its width. */
-const MIN_WIDTH = { note: 160, line: 260 }
+const MIN_WIDTH = { note: 160, line: 260, goal: 160 }
 /** Holds the block above the pointer, so that it does not hide where it will land. */
-const LIFT = { note: 46, line: 66 }
+const LIFT = { note: 46, line: 66, goal: 66 }
 const MEASURE_INTERVAL_MS = 150
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))

@@ -18,7 +18,15 @@ func createPlannerTables(ctx context.Context, db *bun.DB) error {
 		return err
 	}
 	for _, table := range plannerTables {
-		if _, err := db.NewRaw(`CREATE TABLE IF NOT EXISTS ? (
+		if err := createPlannerTable(ctx, db, table); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func createPlannerTable(ctx context.Context, db *bun.DB, table string) error {
+	_, err := db.NewRaw(`CREATE TABLE IF NOT EXISTS ? (
 			user_id uuid NOT NULL,
 			id uuid NOT NULL,
 			payload text NOT NULL,
@@ -28,11 +36,8 @@ func createPlannerTables(ctx context.Context, db *bun.DB) error {
 			created_at timestamptz DEFAULT now() NOT NULL,
 			updated_at timestamptz DEFAULT now() NOT NULL,
 			PRIMARY KEY (user_id, id)
-		)`, bun.Ident(table)).Exec(ctx); err != nil {
-			return err
-		}
-	}
-	return nil
+		)`, bun.Ident(table)).Exec(ctx)
+	return err
 }
 
 func dropPlannerTables(ctx context.Context, db *bun.DB) error {

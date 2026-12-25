@@ -48,7 +48,7 @@ export function PlannerItemForm({
         accessibilityLabel="Title"
         autoFocus
         className="p-0 text-base font-medium text-foreground web:outline-none"
-        placeholder={initial.type === "goal" ? "Goal name" : "To-do name"}
+        placeholder={initial.type === "goal" ? "Goal name" : "Todo name"}
         placeholderTextColor="#71717a"
         returnKeyType="done"
         submitBehavior="submit"

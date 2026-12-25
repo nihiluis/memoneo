@@ -134,6 +134,10 @@ export class MemoneoApiClient {
     return this.request(this.client.GET("/planner/goals"))
   }
 
+  async getGoalFolders(): Promise<ApiResult<PlannerItemRow[]>> {
+    return this.request(this.client.GET("/planner/goal-folders"))
+  }
+
   async saveTodo(id: string, item: PlannerItemRowInput): Promise<ApiResult<PlannerItemSave>> {
     return this.savePlannerItem(
       this.client.PUT("/planner/todos/{id}", { params: { path: { id } }, body: item })
@@ -143,6 +147,12 @@ export class MemoneoApiClient {
   async saveGoal(id: string, item: PlannerItemRowInput): Promise<ApiResult<PlannerItemSave>> {
     return this.savePlannerItem(
       this.client.PUT("/planner/goals/{id}", { params: { path: { id } }, body: item })
+    )
+  }
+
+  async saveGoalFolder(id: string, item: PlannerItemRowInput): Promise<ApiResult<PlannerItemSave>> {
+    return this.savePlannerItem(
+      this.client.PUT("/planner/goal-folders/{id}", { params: { path: { id } }, body: item })
     )
   }
 

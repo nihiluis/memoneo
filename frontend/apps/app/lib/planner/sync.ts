@@ -27,7 +27,7 @@ type SyncSession = {
 
 type Client = ReturnType<typeof createApiClient>
 
-/** To-dos and goals have their own tables, which sync in the same way. */
+/** Each type has its own table, which syncs in the same way. */
 const tables = {
   todo: {
     list: (client: Client) => client.getTodos(),
@@ -36,6 +36,10 @@ const tables = {
   goal: {
     list: (client: Client) => client.getGoals(),
     save: (client: Client, id: string, input: PlannerItemRowInput) => client.saveGoal(id, input),
+  },
+  folder: {
+    list: (client: Client) => client.getGoalFolders(),
+    save: (client: Client, id: string, input: PlannerItemRowInput) => client.saveGoalFolder(id, input),
   },
 }
 
@@ -46,6 +50,7 @@ export function syncPlanner(session: SyncSession): Promise<void> {
 
     const client = createApiClient(session.token, getApiUrl(""))
     await syncTable(client, session, "todo")
+    await syncTable(client, session, "folder")
     await syncTable(client, session, "goal")
   })
 }
