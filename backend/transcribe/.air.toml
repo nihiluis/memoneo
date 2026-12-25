@@ -1,0 +1,15 @@
+# Live reload for `mise run dev:transcribe`.
+root = "."
+tmp_dir = ".cache/air"
+
+[build]
+cmd = "go build -o ./.cache/air/transcribe ."
+entrypoint = ["./.cache/air/transcribe"]
+include_dir = ["internal", "service"]
+include_file = ["main.go", ".env", "go.mod", "go.sum"]
+include_ext = ["go"]
+exclude_regex = ["_test\\.go$"]
+delay = 500
+# Let the server shut down cleanly and free its port before the next start.
+send_interrupt = true
+kill_delay = "2s"

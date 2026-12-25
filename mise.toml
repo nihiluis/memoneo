@@ -5,7 +5,7 @@ min_version = "2025.1.0"
 go = "1.27.5"
 node = "24"
 pnpm = "10.27.0"
-air = "1.68.0" # Reloads the backend in development
+air = "1.68.0" # Reloads the Go services in development
 java = "temurin-17" # Android builds, same as the release workflow
 
 [tasks.setup]
@@ -33,10 +33,10 @@ env = { ALLOW_ORIGINS = "http://localhost:8081|http://localhost:8080" }
 run = "air"
 
 [tasks."dev:transcribe"]
-description = "Run transcription on :8075 (needs ffmpeg)"
+description = "Run transcription on :8075, reloading on changes (needs ffmpeg)"
 depends = ["models"]
 dir = "{{config_root}}/backend/transcribe"
-run = "go run ."
+run = "air"
 
 [tasks."dev:web"]
 description = "Run the web app on :8081 against the local services"
