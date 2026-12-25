@@ -1,5 +1,5 @@
-// Package transcribe composes transcribe without owning an HTTP listener.
-package transcribe
+// Package service composes transcribe without owning an HTTP listener.
+package service
 
 import (
 	"context"
@@ -10,13 +10,13 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/api"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/asr"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/audio"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/configs"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/jobs"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/logger"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/store"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/api"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/asr"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/audio"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/configs"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/jobs"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/logger"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/store"
 	"go.uber.org/zap"
 )
 

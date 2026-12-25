@@ -13,16 +13,30 @@ services:
       AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-memoneo-auth}
       AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-memoneo}
       AUTH_JWT_SIGNING_KEY: ${AUTH_JWT_SIGNING_KEY:?Set AUTH_JWT_SIGNING_KEY in Dokploy}
-      TRANSCRIBE_ENABLED: ${TRANSCRIBE_ENABLED:-false}
-    volumes:
-      - transcribe_data:/data
-      - transcribe_models:/models
     healthcheck:
       test: [CMD, /app/memoneo, healthcheck]
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 10m
+      start_period: 30s
+    restart: unless-stopped
+
+  # Optional: set COMPOSE_PROFILES=transcribe to enable it.
+  transcribe:
+    profiles: [transcribe]
+    image: ${TRANSCRIBE_IMAGE:-ghcr.io/nihiluis/memoneo-transcribe:latest}
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PORT: "8075"
+      AUTH_API_URL: http://backend:8080/auth
+      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-memoneo-auth}
+      AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-memoneo}
+      ALLOW_ORIGINS: ${APP_ORIGIN:?Set APP_ORIGIN in Dokploy}
+    volumes:
+      - transcribe_data:/data
+      - transcribe_models:/models
     restart: unless-stopped
 
   web:

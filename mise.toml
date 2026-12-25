@@ -1,0 +1,60 @@
+# Local development. Run `mise install && mise run setup`, then `mise run dev`.
+min_version = "2025.1.0"
+
+[tools]
+go = "1.27.5"
+node = "24"
+pnpm = "10.27.0"
+java = "temurin-17" # Android builds, same as the release workflow
+
+[tasks.setup]
+description = "Install frontend dependencies and download Go modules"
+run = [
+  "cd frontend && pnpm install --frozen-lockfile",
+  "cd backend && go mod download",
+  "cd backend/transcribe && go mod download",
+]
+
+[tasks.models]
+description = "Download the speech recognition models (about 500 MB, skipped if present)"
+dir = "{{config_root}}/backend/transcribe"
+run = "sh scripts/download-models.sh models"
+
+[tasks.dev]
+description = "Run backend, transcribe and web app together"
+depends = ["dev:backend", "dev:transcribe", "dev:web"]
+
+[tasks."dev:backend"]
+description = "Run auth and notes on :8080 (needs backend/.env, runs migrations on its database)"
+dir = "{{config_root}}/backend"
+# Takes precedence over backend/.env, so the web app on :8081 passes CORS.
+env = { ALLOW_ORIGINS = "http://localhost:8081|http://localhost:8080" }
+run = "go run ./cmd/memoneo"
+
+[tasks."dev:transcribe"]
+description = "Run transcription on :8075 (needs ffmpeg)"
+depends = ["models"]
+dir = "{{config_root}}/backend/transcribe"
+run = "go run ."
+
+[tasks."dev:web"]
+description = "Run the web app on :8081 against the local services"
+dir = "{{config_root}}/frontend"
+env = { EXPO_PUBLIC_AUTH_BASE_URL = "http://localhost:8080/auth", EXPO_PUBLIC_API_BASE_URL = "http://localhost:8080/api", EXPO_PUBLIC_TRANSCRIBE_BASE_URL = "http://localhost:8075" }
+run = "pnpm app web --port 8081"
+
+[tasks.test]
+description = "Run all tests"
+depends = ["test:backend", "test:transcribe", "test:frontend"]
+
+[tasks."test:backend"]
+dir = "{{config_root}}/backend"
+run = ["go vet ./...", "go test ./..."]
+
+[tasks."test:transcribe"]
+dir = "{{config_root}}/backend/transcribe"
+run = ["go vet ./...", "go test ./..."]
+
+[tasks."test:frontend"]
+dir = "{{config_root}}/frontend"
+run = "pnpm test"

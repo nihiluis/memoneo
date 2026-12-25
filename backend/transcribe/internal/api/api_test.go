@@ -16,10 +16,10 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/labstack/echo/v4"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/configs"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/jobs"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/logger"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/store"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/configs"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/jobs"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/logger"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/store"
 )
 
 const (
@@ -218,5 +218,24 @@ func TestRequiresFile(t *testing.T) {
 	s := newTestServer(t, fakeDecoder{})
 	if code, _ := s.do(t, http.MethodPost, "/transcribe/", s.token(t, "user-1"), false); code != http.StatusBadRequest {
 		t.Fatalf("expected 400 without file, got %d", code)
+	}
+}
+
+func TestCapabilitiesArePublic(t *testing.T) {
+	s := newTestServer(t, fakeDecoder{})
+	rec := httptest.NewRecorder()
+	s.echo.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/transcribe/capabilities", nil))
+
+	var capabilities struct {
+		Transcription bool `json:"transcription"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &capabilities); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusOK || !capabilities.Transcription {
+		t.Fatalf("unexpected response %d %s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get(echo.HeaderCacheControl) != "no-store" {
+		t.Fatal("capabilities must not be cached")
 	}
 }

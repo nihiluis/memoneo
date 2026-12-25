@@ -10,9 +10,9 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/labstack/echo/v4"
 	echoMiddleware "github.com/labstack/echo/v4/middleware"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/configs"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/logger"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/store"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/configs"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/logger"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/store"
 	"go.uber.org/zap"
 )
 
@@ -47,6 +47,12 @@ func (api *API) AddHandlers(e *echo.Echo, httpConfig *configs.HTTP, authConfig *
 
 	e.GET("/", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, echo.Map{"message": "OK"})
+	})
+
+	// Public, so the app can discover whether transcription is deployed.
+	e.GET("/transcribe/capabilities", func(c echo.Context) error {
+		c.Response().Header().Set(echo.HeaderCacheControl, "no-store")
+		return c.JSON(http.StatusOK, echo.Map{"transcription": true})
 	})
 
 	group := e.Group("/transcribe", jwtAuth(keyfunc, authConfig.Issuer, authConfig.Audience, api.logger))

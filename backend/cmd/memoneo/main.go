@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"syscall"
 	"time"
 
@@ -15,7 +14,6 @@ import (
 	auth "github.com/nihiluis/memoneo/backend/internal/auth"
 	notes "github.com/nihiluis/memoneo/backend/internal/notes"
 	"github.com/nihiluis/memoneo/backend/internal/router"
-	transcribe "github.com/nihiluis/memoneo/backend/internal/transcribe"
 )
 
 func main() {
@@ -42,15 +40,7 @@ func main() {
 }
 
 func run(ctx context.Context, port string) error {
-	enabled := false
-	if value := os.Getenv("TRANSCRIBE_ENABLED"); value != "" {
-		var err error
-		enabled, err = strconv.ParseBool(value)
-		if err != nil {
-			return fmt.Errorf("TRANSCRIBE_ENABLED: %w", err)
-		}
-	}
-	// Finish migrations and model initialization before accepting requests.
+	// Finish migrations before accepting requests.
 	authService, err := auth.New(ctx)
 	if err != nil {
 		return err
@@ -61,23 +51,14 @@ func run(ctx context.Context, port string) error {
 		return err
 	}
 	defer closeNotes()
-	var transcription http.Handler
-	if enabled {
-		handler, closeTranscribe, err := transcribe.New(ctx, authService.Keyfunc)
-		if err != nil {
-			return err
-		}
-		defer closeTranscribe()
-		transcription = handler
-	}
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           router.New(authService.Handler, notesHandler, transcription),
+		Handler:           router.New(authService.Handler, notesHandler),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	result := make(chan error, 1)
 	go func() { result <- server.ListenAndServe() }()
-	fmt.Fprintf(os.Stderr, "Memoneo listening on :%s (transcription=%t)\n", port, enabled)
+	fmt.Fprintf(os.Stderr, "Memoneo listening on :%s\n", port)
 	select {
 	case err := <-result:
 		return err

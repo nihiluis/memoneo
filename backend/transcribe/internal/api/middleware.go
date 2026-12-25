@@ -6,7 +6,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/labstack/echo/v4"
-	"github.com/nihiluis/memoneo/backend/internal/transcribe/logger"
+	"github.com/nihiluis/memoneo/backend/transcribe/internal/logger"
 )
 
 const userIDKey = "userID"

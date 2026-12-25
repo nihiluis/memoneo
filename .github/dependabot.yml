@@ -27,3 +27,17 @@ updates:
     commit-message:
       prefix: fix(deps)
       prefix-development: chore(dev-deps)
+
+  - package-ecosystem: gomod
+    directory: /backend/transcribe
+    schedule:
+      interval: weekly
+      day: saturday
+    labels:
+      - dependencies
+    open-pull-requests-limit: 5
+    pull-request-branch-name:
+      separator: '-'
+    commit-message:
+      prefix: fix(deps)
+      prefix-development: chore(dev-deps)

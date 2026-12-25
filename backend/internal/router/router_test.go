@@ -1,7 +1,6 @@
 package router
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -16,12 +15,11 @@ func TestModuleRouting(t *testing.T) {
 			w.Write([]byte(r.URL.RequestURI()))
 		})
 	}
-	router := New(handler("auth"), handler("notes"), handler("transcribe"))
+	router := New(handler("auth"), handler("notes"))
 	for _, tt := range []struct{ path, module, inner string }{
 		{"/auth/login?next=notes", "auth", "/login?next=notes"},
 		{"/auth/auth", "auth", "/auth"},
 		{"/api/notes/a%20b", "notes", "/notes/a%20b"},
-		{"/transcribe/jobs", "transcribe", "/jobs"},
 		{"/health", "notes", "/health"},
 	} {
 		t.Run(tt.path, func(t *testing.T) {
@@ -45,43 +43,19 @@ func TestModuleRouting(t *testing.T) {
 	}
 }
 
-func TestDisabledTranscriptionAndUnknownRoutes(t *testing.T) {
+func TestUnknownRoutes(t *testing.T) {
 	module := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
-	router := New(module, module, nil)
+	router := New(module, module)
 	for _, tt := range []struct {
 		path string
 		code int
 	}{
-		{"/transcribe/jobs", 503}, {"/unknown", 404}, {"/api/", 200},
+		{"/transcribe/jobs", 404}, {"/unknown", 404}, {"/api/", 200},
 	} {
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, httptest.NewRequest("GET", tt.path, nil))
 		if response.Code != tt.code {
 			t.Fatalf("%s: got %d, want %d", tt.path, response.Code, tt.code)
-		}
-	}
-}
-
-func TestTranscriptionCapabilities(t *testing.T) {
-	module := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Fatal("discovery reached a module handler") })
-	for _, enabled := range []bool{false, true} {
-		var transcription http.Handler
-		if enabled {
-			transcription = module
-		}
-		response := httptest.NewRecorder()
-		New(module, module, transcription).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/transcribe/capabilities", nil))
-		var capabilities struct {
-			Transcription bool `json:"transcription"`
-		}
-		if err := json.Unmarshal(response.Body.Bytes(), &capabilities); err != nil {
-			t.Fatal(err)
-		}
-		if response.Code != http.StatusOK || capabilities.Transcription != enabled {
-			t.Fatalf("enabled=%t: got %d %s", enabled, response.Code, response.Body.String())
-		}
-		if response.Header().Get("Access-Control-Allow-Origin") != "*" || response.Header().Get("Cache-Control") != "no-store" {
-			t.Fatal("discovery must allow cross-origin requests and avoid stale cached capabilities")
 		}
 	}
 }
