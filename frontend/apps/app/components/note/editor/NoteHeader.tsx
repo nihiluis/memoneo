@@ -59,7 +59,7 @@ export function NoteHeader({
       <TextInput
         autoComplete="off"
         autoCorrect={false}
-        className="min-w-0 flex-1 p-0 text-2xl font-semibold text-foreground"
+        className="min-w-0 flex-1 p-0 text-2xl font-semibold text-foreground web:outline-none"
         style={{ flexShrink: 1 }}
         editable={!!note}
         onChangeText={onChangeTitle}
@@ -71,17 +71,17 @@ export function NoteHeader({
         spellCheck={false}
         value={title}
       />
-      <MText
+      <View
         accessibilityLabel={hasUnsavedChanges ? "Unsaved changes" : "Saved"}
         accessibilityLiveRegion="polite"
-        accessibilityRole="text"
-        className="mr-2 text-xs font-medium"
-        numberOfLines={1}
+        accessibilityRole="image"
+        accessible
+        className="ml-3 h-2 w-2 rounded-full"
         pointerEvents="none"
-        style={{ color: hasUnsavedChanges ? "#f87171" : "#3b82f6" }}
-      >
-        {hasUnsavedChanges ? "Unsaved changes" : "Saved"}
-      </MText>
+        style={{
+          backgroundColor: hasUnsavedChanges ? "#3b82f6" : "transparent",
+        }}
+      />
       <Pressable
         accessibilityLabel="Save note"
         accessibilityRole="button"
