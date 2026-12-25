@@ -64,10 +64,10 @@ async function only() {
   expect(items).toHaveLength(1)
   return items[0]
 }
-async function edit(draft: { title?: string; description?: string }) {
+async function edit(draft: { title?: string; description?: string; dueDate?: string }) {
   const original = await only()
-  const { type, title, description } = original
-  await savePlannerChange({ action: "edit", id: original.id, original, draft: { type, title, description, ...draft } })
+  const { type, title, description, dueDate } = original
+  await savePlannerChange({ action: "edit", id: original.id, original, draft: { type, title, description, dueDate, ...draft } })
 }
 async function act(action: "complete" | "delete") {
   await savePlannerChange({ action, id: (await only()).id })
@@ -116,6 +116,16 @@ describe("planner sync", () => {
       expect(item.completedAt).not.toBeNull()
       expect(item.conflict).toBeUndefined()
     }
+  })
+
+  it("syncs setting and clearing a due date", async () => {
+    await share()
+    on("phone"); await edit({ dueDate: "2026-12-31" }); await sync()
+    on("laptop"); await sync()
+    expect((await only()).dueDate).toBe("2026-12-31")
+    await edit({ dueDate: undefined }); await sync()
+    on("phone"); await sync()
+    expect((await only()).dueDate).toBeUndefined()
   })
 
   it("offers both values when the same field was edited, and syncs the choice", async () => {

@@ -12,7 +12,10 @@ const storage = {
   removeItem: async (key: string) => { values.delete(key) },
 }
 
-vi.doMock("lucide-react-native", () => ({ Check: () => null, Menu: () => null, Minus: () => null }))
+vi.doMock("lucide-react-native", () => ({
+  CalendarDays: () => null, Check: () => null, ChevronLeft: () => null, ChevronRight: () => null,
+  Ellipsis: () => null, Menu: () => null, Plus: () => null,
+}))
 let view: string | undefined
 const listeners = new Set<() => void>()
 vi.doMock("expo-router", async () => {
@@ -55,24 +58,26 @@ describe("PlannerScreen", () => {
   it("adds items, moves them between views, and counts and reopens completions after reload", async () => {
     const screen = await renderPlanner()
 
-    await fireEvent.changeText(await screen.findByLabelText("New to-do"), "Draft the About page")
-    await fireEvent.press(screen.getByLabelText("Add to-do"))
+    await fireEvent.press(await screen.findByLabelText("Add to-do"))
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Draft the About page")
+    await fireEvent(screen.getByLabelText("Title"), "submitEditing")
     await fireEvent.press(await screen.findByLabelText("Complete Draft the About page"))
 
     await fireEvent.press(screen.getByText("Goals"))
-    await fireEvent.changeText(screen.getByLabelText("New goal"), "Publish the portfolio")
     await fireEvent.press(screen.getByLabelText("Add goal"))
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Publish the portfolio")
+    await fireEvent.press(screen.getByText("Add goal"))
     await fireEvent.press(await screen.findByLabelText("Edit Publish the portfolio"))
     await fireEvent.changeText(screen.getByLabelText("Description"), "Put the site online")
-    await fireEvent.press(screen.getByText("To-do"))
-    await fireEvent.press(screen.getByText("Save"))
+    await fireEvent.press(screen.getByLabelText("More"))
+    await fireEvent.press(screen.getByText("Turn into to-do"))
     await screen.findByText("No open goals.")
 
     await fireEvent.press(screen.getByText("To-dos"))
     expect(screen.getByText("Put the site online")).toBeTruthy()
     await fireEvent.press(screen.getByLabelText("Edit Publish the portfolio"))
-    await fireEvent.press(screen.getByText("Goal"))
-    await fireEvent.press(screen.getByText("Save"))
+    await fireEvent.press(screen.getByLabelText("More"))
+    await fireEvent.press(screen.getByText("Turn into goal"))
     await screen.findByText("No open to-dos.")
     await fireEvent.press(screen.getByText("Goals"))
     await fireEvent.press(screen.getByLabelText("Mark achieved Publish the portfolio"))
@@ -98,11 +103,43 @@ describe("PlannerScreen", () => {
     await reloaded.unmount()
   })
 
+  it("schedules to-dos and shows them under Today and Upcoming", async () => {
+    values.clear()
+    view = "today"
+    const screen = await renderPlanner()
+    await screen.findByText("Nothing due today.")
+    await fireEvent.press(screen.getByLabelText("Add to-do"))
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Taxes")
+    await fireEvent.press(screen.getByText("Add to-do"))
+
+    await fireEvent.press(await screen.findByLabelText("Edit Taxes"))
+    await fireEvent.press(screen.getByLabelText("Due date, Today"))
+    await fireEvent.press(screen.getByText("Tomorrow"))
+    await fireEvent.press(screen.getByText("Save"))
+    await screen.findByText("Nothing due today.")
+
+    await fireEvent.press(screen.getByText("Upcoming"))
+    expect(screen.getByText("Tomorrow")).toBeTruthy()
+    await fireEvent.press(screen.getByLabelText("Edit Taxes"))
+    await fireEvent.changeText(screen.getByLabelText("Title"), "Discarded")
+    await fireEvent(screen.getByLabelText("Title"), "keyPress", { nativeEvent: { key: "Escape" } })
+    await fireEvent.press(screen.getByLabelText("Edit Taxes"))
+    await fireEvent.press(screen.getByLabelText("Due date, Tomorrow"))
+    await fireEvent.press(screen.getByText("No date"))
+    await fireEvent.press(screen.getByText("Save"))
+    await screen.findByText("Nothing coming up.")
+    await fireEvent.press(screen.getByText("To-dos"))
+    expect(screen.getByLabelText("Edit Taxes")).toBeTruthy()
+    await screen.unmount()
+    values.clear()
+    values.set("notes-cache", "{}")
+  })
+
   it("opens the view in the route and leaves switching to a pinned sidebar", async () => {
     view = "goal"
     permanent = true
     const screen = await renderPlanner()
-    await screen.findByLabelText("New goal")
+    await screen.findByLabelText("Add goal")
     expect(screen.getByText("Goals")).toBeTruthy()
     expect(screen.queryByText("To-dos")).toBeNull()
     await screen.unmount()
@@ -123,6 +160,7 @@ describe("PlannerScreen", () => {
     await fireEvent.press(await screen.findByLabelText("Edit Book dentist"))
     expect(screen.queryByText("Edited on two devices")).toBeNull()
 
+    await fireEvent.press(screen.getByLabelText("More"))
     await fireEvent.press(screen.getByLabelText("Delete Book dentist"))
     await screen.findByText("No open to-dos.")
     // The marker stays until the server knows about the deletion.

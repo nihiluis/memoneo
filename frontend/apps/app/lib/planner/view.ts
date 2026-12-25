@@ -1,4 +1,6 @@
 export const plannerViews = [
+  { id: "today", title: "Today" },
+  { id: "upcoming", title: "Upcoming" },
   { id: "todo", title: "To-dos" },
   { id: "goal", title: "Goals" },
   { id: "stats", title: "Stats" },

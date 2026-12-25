@@ -139,9 +139,9 @@ function assertActive(session: SyncSession) {
   if (!session.isActive()) throw new Error("Signed out during planner sync.")
 }
 
-async function encryptItem({ type, title, description, createdAt, completedAt }: PlannerItem) {
+async function encryptItem({ type, title, description, dueDate, createdAt, completedAt }: PlannerItem) {
   const encrypted = await enckey.encryptText(
-    JSON.stringify({ type, title, description, createdAt, completedAt })
+    JSON.stringify({ type, title, description, dueDate, createdAt, completedAt })
   )
   return { payload: encrypted.substring(IV_LENGTH), payload_iv: encrypted.substring(0, IV_LENGTH) }
 }

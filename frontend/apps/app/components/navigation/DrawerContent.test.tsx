@@ -5,7 +5,7 @@ import type { PlannerItem } from "@/lib/planner/items"
 import { testingLibrary } from "../../test/react-native-testing"
 
 vi.doMock("lucide-react-native", () => ({
-  ChartNoAxesColumn: () => null, ListChecks: () => null, ListTodo: () => null,
+  CalendarCheck: () => null, CalendarDays: () => null, ChartNoAxesColumn: () => null, ListChecks: () => null, ListTodo: () => null,
   NotebookText: () => null, Settings: () => null, Target: () => null,
 }))
 
@@ -65,6 +65,7 @@ describe("DrawerContent", () => {
     const result = await renderDrawer()
     for (const text of noteContent) expect(result.queryByText(text)).toBeNull()
     expect(result.getByText("Settings")).toBeTruthy()
+    expect(result.getByLabelText("Today, 0 open")).toBeTruthy()
     expect(result.getByLabelText("To-dos, 2 open")).toBeTruthy()
     expect(result.getByLabelText("Goals, 1 open").props.accessibilityState.selected).toBe(true)
     await fireEvent.press(result.getByLabelText("Stats"))
