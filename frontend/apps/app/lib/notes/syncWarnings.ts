@@ -1,4 +1,5 @@
 import type { MarkdownFileInfo, Note } from "@memoneo/shared"
+import { t } from "@/lib/i18n"
 
 export type SingleNoteOverwriteWarning = {
   title: string
@@ -20,10 +21,9 @@ export function getUploadOverwriteWarning(
   }
 
   return {
-    title: "Overwrite newer remote note?",
-    message:
-      "The remote note appears newer than this local copy. Uploading this note will overwrite the remote data.",
-    confirmText: "Upload anyway",
+    title: t("sync.overwriteRemoteTitle"),
+    message: t("sync.overwriteRemoteMessage"),
+    confirmText: t("sync.overwriteRemoteConfirm"),
   }
 }
 
@@ -40,10 +40,9 @@ export function getDownloadOverwriteWarning(
   }
 
   return {
-    title: "Overwrite newer local note?",
-    message:
-      "This local note appears newer than the remote copy. Syncing this note will overwrite the local data.",
-    confirmText: "Sync anyway",
+    title: t("sync.overwriteLocalTitle"),
+    message: t("sync.overwriteLocalMessage"),
+    confirmText: t("sync.overwriteLocalConfirm"),
   }
 }
 

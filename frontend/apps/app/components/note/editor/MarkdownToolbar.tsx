@@ -23,6 +23,7 @@ import type {
   MarkdownFormats,
 } from "@/modules/markdown-editor"
 
+import { useI18n } from "@/lib/i18n"
 import type { PaletteName } from "@/lib/theme/palette"
 
 import { RecordingTimer } from "./RecordingTimer"
@@ -56,25 +57,26 @@ export function MarkdownToolbar({
   onDictate,
   onCancelDictation,
 }: MarkdownToolbarProps) {
+  const { t } = useI18n()
   const HeadingIcon = HEADING_ICONS[formats.heading] ?? Heading
   const buttons = [
-    { format: "bold", label: "Bold", Icon: Bold, active: formats.bold },
-    { format: "italic", label: "Italic", Icon: Italic, active: formats.italic },
+    { format: "bold", label: t("editor.bold"), Icon: Bold, active: formats.bold },
+    { format: "italic", label: t("editor.italic"), Icon: Italic, active: formats.italic },
     {
       format: "strikethrough",
-      label: "Strikethrough",
+      label: t("editor.strikethrough"),
       Icon: Strikethrough,
       active: formats.strikethrough,
     },
     {
       format: "heading",
-      label: "Heading",
+      label: t("editor.heading"),
       Icon: HeadingIcon,
       active: formats.heading > 0,
     },
     {
       format: "blockquote",
-      label: "Quote",
+      label: t("editor.quote"),
       Icon: TextQuote,
       active: formats.blockquote,
     },
@@ -103,7 +105,7 @@ export function MarkdownToolbar({
             <View className="mx-1 h-6 w-px bg-border" />
             {dictationStatus !== "idle" && (
               <ToolbarButton
-                accessibilityLabel="Cancel dictation"
+                accessibilityLabel={t("editor.cancelDictation")}
                 color={color}
                 onPress={onCancelDictation}>
                 <X size={18} color="#8b8b97" />
@@ -112,7 +114,7 @@ export function MarkdownToolbar({
             {dictationStatus === "recording" && <RecordingTimer />}
             <ToolbarButton
               accessibilityLabel={
-                dictationStatus === "recording" ? "Stop dictation" : "Dictate"
+                dictationStatus === "recording" ? t("editor.stopDictation") : t("editor.dictate")
               }
               active={dictationStatus === "recording"}
               color="red"

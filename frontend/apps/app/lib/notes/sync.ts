@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n"
 import {
   decideSync,
   isVersionConflict,
@@ -150,7 +151,7 @@ export async function syncLocalNote(
   const localFiles = await listLocalMarkdownFiles()
   const file = findLocalFileForNote(localFiles, note)
   if (!file) {
-    throw new Error("Unable to find the local markdown file for this note.")
+    throw new Error(t("sync.localFileNotFound"))
   }
 
   const cache = await loadNoteCache()
@@ -178,9 +179,7 @@ export async function syncLocalNote(
     } catch (error) {
       if (!isVersionConflict(error)) throw error
       // The user only agreed to overwrite the version we compared with.
-      throw new Error(
-        "This note was just changed on another device. Nothing was overwritten. Sync it again to use the latest version."
-      )
+      throw new Error(t("sync.changedOnAnotherDevice"))
     }
     await syncLocation(client, file, remote)
     return syncResult({ updatedRemote: 1 })

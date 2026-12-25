@@ -8,6 +8,7 @@ import { File } from "expo-file-system"
 import { useEffect, useRef, useState } from "react"
 
 import { Alert } from "@/lib/alert"
+import { t } from "@/lib/i18n"
 import { useTranscriptionAvailable } from "@/lib/transcribe/useTranscriptionAvailable"
 import { transcribe } from "@/lib/transcribe"
 
@@ -38,8 +39,8 @@ export function useDictation() {
     const permission = await AudioModule.requestRecordingPermissionsAsync()
     if (!permission.granted) {
       Alert.alert(
-        "Microphone access denied",
-        "Allow microphone access in the system settings to dictate."
+        t("editor.micDeniedTitle"),
+        t("editor.micDeniedMessage")
       )
       return
     }
@@ -49,7 +50,7 @@ export function useDictation() {
       recorder.record()
       setStatus("recording")
     } catch (error) {
-      Alert.alert("Recording failed", String(error))
+      Alert.alert(t("editor.recordingFailedTitle"), String(error))
     }
   }
 
@@ -67,7 +68,7 @@ export function useDictation() {
       return current === session.current ? text : undefined
     } catch (error) {
       if (current === session.current) {
-        Alert.alert("Transcription failed", String(error))
+        Alert.alert(t("editor.transcriptionFailedTitle"), String(error))
       }
     } finally {
       if (current === session.current) setStatus("idle")

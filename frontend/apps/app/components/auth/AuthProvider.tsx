@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { AppState } from "react-native"
 import { apiCheckAuth } from "@/lib/auth/api"
 import { shouldRefreshToken } from "@/lib/auth/refresh"
+import { t } from "@/lib/i18n"
 
 export default function AuthProvider({ children }: { children?: React.ReactNode }) {
   const store = useStore()
@@ -52,7 +53,7 @@ export default function AuthProvider({ children }: { children?: React.ReactNode 
             isLoading: false,
             isAuthenticated: false,
             user: { id: "", mail: "" },
-            error: "Your session has expired. Please sign in again.",
+            error: t("auth.sessionExpired"),
             enckey: null,
           })
           await store.set(tokenAtom, "")
@@ -60,7 +61,7 @@ export default function AuthProvider({ children }: { children?: React.ReactNode 
           store.set(authAtom, {
             ...auth,
             isLoading: false,
-            error: "Could not verify your session. Retrying when connected.",
+            error: t("auth.sessionVerifyFailed"),
           })
         }
       } finally {

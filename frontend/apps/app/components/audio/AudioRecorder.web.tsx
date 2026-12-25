@@ -4,9 +4,11 @@ import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
 import { saveRecording } from "@/lib/audio/file.web"
 import { Alert } from "@/lib/alert"
+import { useI18n } from "@/lib/i18n"
 import { useColorScheme } from "@/hooks/useColorScheme"
 
 export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
+  const { t } = useI18n()
   const { isDarkColorScheme } = useColorScheme()
   const recorder = useRef<MediaRecorder | null>(null)
   const stream = useRef<MediaStream | null>(null)
@@ -30,9 +32,7 @@ export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
         !navigator.mediaDevices?.getUserMedia ||
         typeof MediaRecorder === "undefined"
       ) {
-        throw new Error(
-          "Recording requires a supported browser and HTTPS (or localhost)."
-        )
+        throw new Error(t("records.browserUnsupported"))
       }
       const media = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (!mounted.current) {
@@ -55,8 +55,8 @@ export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
         if (mounted.current) {
           setStatus("idle")
           Alert.alert(
-            "Recording failed",
-            "The microphone stopped unexpectedly. Try recording again."
+            t("editor.recordingFailedTitle"),
+            t("records.micStoppedUnexpectedly")
           )
         }
       }
@@ -71,7 +71,7 @@ export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
           await saveRecording(new Blob(chunks, { type: next.mimeType }), title)
           onSaved?.()
         } catch (error) {
-          Alert.alert("Save recording failed", String(error))
+          Alert.alert(t("records.saveRecordingFailed"), String(error))
         } finally {
           if (mounted.current) setStatus("idle")
         }
@@ -80,7 +80,7 @@ export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
       setStatus("recording")
     } catch (error) {
       stream.current?.getTracks().forEach(track => track.stop())
-      Alert.alert("Recording failed", String(error))
+      Alert.alert(t("editor.recordingFailedTitle"), String(error))
       setStatus("idle")
     }
   }
@@ -88,8 +88,8 @@ export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
   return (
     <View className="gap-3 border-b border-border p-4">
       <input
-        aria-label="Recording title"
-        placeholder="Voice note title"
+        aria-label={t("records.recordingTitleLabel")}
+        placeholder={t("records.recordingTitlePlaceholder")}
         value={title}
         disabled={status !== "idle"}
         onChange={event => setTitle(event.target.value)}
@@ -114,10 +114,10 @@ export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
         >
           <MText>
             {busy
-              ? "Please wait…"
+              ? t("common.pleaseWait")
               : status === "idle"
-              ? "Record"
-              : "Stop and save"}
+              ? t("records.record")
+              : t("records.stopAndSave")}
           </MText>
         </Button>
         {(status === "recording" || status === "paused") && (
@@ -133,15 +133,15 @@ export default function AudioRecorder({ onSaved }: { onSaved?: () => void }) {
               }
             }}
           >
-            <MText>{status === "paused" ? "Resume" : "Pause"}</MText>
+            <MText>{status === "paused" ? t("records.resume") : t("records.pause")}</MText>
           </Button>
         )}
       </View>
       <MText accessibilityLiveRegion="polite">
         {status === "recording"
-          ? "Recording…"
+          ? t("records.recordingStatus")
           : status === "paused"
-          ? "Paused"
+          ? t("records.pausedStatus")
           : ""}
       </MText>
     </View>

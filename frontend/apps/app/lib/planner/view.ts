@@ -1,7 +1,9 @@
+import type { TranslationKey } from "@/lib/i18n"
+
 export const plannerViews = [
-  { id: "todo", title: "Todos" },
-  { id: "goal", title: "Goals" },
-  { id: "stats", title: "Stats" },
+  { id: "todo", title: "Todos", titleKey: "planner.todos" as TranslationKey },
+  { id: "goal", title: "Goals", titleKey: "planner.goals" as TranslationKey },
+  { id: "stats", title: "Stats", titleKey: "planner.stats" as TranslationKey },
 ] as const
 
 export type PlannerView = (typeof plannerViews)[number]["id"]

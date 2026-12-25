@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { X } from "lucide-react-native"
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from "react-native"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { readTransferNote } from "@/lib/notes/sync"
 import type { TransferNote } from "@/lib/notes/transfer"
 
@@ -14,6 +15,7 @@ export function TransferNotePreview({
   note: TransferNote
   onClose: () => void
 }) {
+  const { t } = useI18n()
   const [result, setResult] = useState<PreviewResult>()
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function TransferNotePreview({
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close preview"
+              accessibilityLabel={t("transfer.closePreview")}
               onPress={onClose}
               className="h-10 w-10 items-center justify-center rounded-md hover:bg-muted"
             >
@@ -73,14 +75,14 @@ export function TransferNotePreview({
           <ScrollView className="flex-1" contentContainerClassName="p-4">
             {text !== undefined ? (
               <MText selectable className="text-sm leading-6">
-                {text.trim() ? text : "This note is empty."}
+                {text.trim() ? text : t("transfer.noteEmpty")}
               </MText>
             ) : currentResult && "error" in currentResult ? (
               <MText accessibilityRole="alert" className="text-sm text-muted-foreground">
-                Couldn’t open this note.
+                {t("transfer.previewError")}
               </MText>
             ) : (
-              <ActivityIndicator accessibilityLabel="Loading note preview" />
+              <ActivityIndicator accessibilityLabel={t("transfer.loadingPreview")} />
             )}
           </ScrollView>
         </View>

@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { API_BASE_URL, AUTH_BASE_URL, TRANSCRIBE_BASE_URL } from "@/constants/env"
+import { t } from "@/lib/i18n"
 
 export type BackendUrls = { apiUrl: string; authUrl: string }
 const STORAGE_KEY = "memoneo.backend-urls"
@@ -25,9 +26,7 @@ export function normalizeBackendUrl(value: string) {
     !["http:", "https:"].includes(url.protocol) ||
     url.username || url.password || url.search || url.hash
   ) {
-    throw new Error(
-      "Enter an HTTP or HTTPS base URL without credentials, a query, or a fragment."
-    )
+    throw new Error(t("backend.invalidUrl"))
   }
   return url.toString().replace(/\/+$/, "")
 }

@@ -1,9 +1,11 @@
+import { t } from "@/lib/i18n"
+
 const DATABASE_NAME = "memoneo"
 export type StoreName = "notes" | "folders" | "recordings"
 
 async function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined")
-    throw new Error("Browser storage is unavailable.")
+    throw new Error(t("storage.unavailable"))
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, 1)
     request.onupgradeneeded = () => {
@@ -14,7 +16,7 @@ async function openDatabase(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
     request.onblocked = () =>
-      reject(new Error("Close other Memoneo tabs to upgrade storage."))
+      reject(new Error(t("storage.closeOtherTabs")))
   })
 }
 
@@ -31,7 +33,7 @@ export async function databaseRequest<T>(
       transaction.oncomplete = () => resolve(request.result)
       transaction.onerror = () => reject(transaction.error ?? request.error)
       transaction.onabort = () =>
-        reject(transaction.error ?? new Error("Storage operation aborted."))
+        reject(transaction.error ?? new Error(t("storage.aborted")))
     })
   } finally {
     database.close()
@@ -80,7 +82,7 @@ export async function updateRecord<T extends { id: string }>(
         reject(
           updateError ??
             transaction.error ??
-            new Error("Storage operation aborted.")
+            new Error(t("storage.aborted"))
         )
     })
   } finally {

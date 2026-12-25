@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n"
 import {
   createApiClient,
   hasSameLocation,
@@ -85,7 +86,7 @@ export async function uploadNewFile(
 
   const inserted = data?.[0]
   if (!inserted) {
-    throw new Error("Unable to upload local note")
+    throw new Error(t("sync.uploadLocalFailed"))
   }
 
   await uploadLocation(client, getLocation(file, inserted.id))

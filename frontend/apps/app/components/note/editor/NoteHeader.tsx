@@ -6,6 +6,7 @@ import { Platform, Pressable, TextInput, useWindowDimensions, View } from "react
 import { useAppDrawer } from "@/components/navigation/AppDrawer"
 import { MText } from "@/components/reusables/MText"
 import { ChunkButton } from "@/components/ui/ChunkButton"
+import { useI18n } from "@/lib/i18n"
 import type { PaletteName } from "@/lib/theme/palette"
 import { usePalette } from "@/lib/theme/usePalette"
 
@@ -33,6 +34,7 @@ export function NoteHeader({
   hasUnsavedChanges,
   saveDisabled = false,
 }: NoteHeaderProps) {
+  const { t } = useI18n()
   const canSave = hasUnsavedChanges && !saveDisabled
   useEffect(() => {
     if (Platform.OS !== "web") return
@@ -52,7 +54,7 @@ export function NoteHeader({
 
   const titleInput = (
     <TextInput
-      accessibilityLabel="Note title"
+      accessibilityLabel={t("editor.noteTitle")}
       autoComplete="off"
       autoCorrect={false}
       className={`min-w-0 p-0 text-foreground web:outline-none ${
@@ -61,7 +63,7 @@ export function NoteHeader({
       style={{ flexShrink: 1 }}
       editable={!!note}
       onChangeText={onChangeTitle}
-      placeholder="Untitled"
+      placeholder={t("common.untitled")}
       placeholderTextColor="#8b8b97"
       cursorColor={solid}
       selectionColor={`${solid}55`}
@@ -75,7 +77,7 @@ export function NoteHeader({
     <View className="z-[2] bg-background">
       <View className="h-16 flex-row items-center gap-2 px-3.5">
         <Pressable
-          accessibilityLabel="Open navigation"
+          accessibilityLabel={t("common.openNavigation")}
           accessibilityRole="button"
           className="h-10 w-10 items-center justify-center rounded-xl hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
           onPress={openDrawer}
@@ -88,7 +90,7 @@ export function NoteHeader({
               <View className="max-w-full flex-row items-center gap-1.5 rounded-[9px] px-2.5 py-1.5" style={{ backgroundColor: tint }}>
                 {folder ? <Folder size={15} color={text} /> : <FileText size={15} color={text} />}
                 <MText className="shrink text-sm font-semibold" numberOfLines={1} style={{ color: text }}>
-                  {folder ? folder.split("/").join(" / ") : "No folder"}
+                  {folder ? folder.split("/").join(" / ") : t("drawer.noFolder")}
                 </MText>
               </View>
             )}
@@ -100,18 +102,18 @@ export function NoteHeader({
           <View accessibilityLiveRegion="polite">
             {hasUnsavedChanges ? (
               <ChunkButton
-                accessibilityLabel="Save note"
+                accessibilityLabel={t("editor.saveNote")}
                 className="h-[38px] px-4"
                 color={color}
                 disabled={saveDisabled}
                 hitSlop={8}
                 onPress={onSave}
               >
-                <MText className="text-sm font-bold text-white">Save</MText>
+                <MText className="text-sm font-bold text-white">{t("common.save")}</MText>
               </ChunkButton>
             ) : (
               <View className="h-[38px] justify-center rounded-[13px] bg-zinc-500/10 px-3.5">
-                <MText className="text-sm font-semibold text-muted-foreground">Saved</MText>
+                <MText className="text-sm font-semibold text-muted-foreground">{t("editor.saved")}</MText>
               </View>
             )}
           </View>

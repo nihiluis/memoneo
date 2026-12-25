@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { ChevronDown, ChevronRight, Folder, FolderOpen } from "lucide-react-native"
 import { Pressable, View } from "react-native"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import type { PathTreeNode } from "@/lib/notes/pathTree"
 import type { TransferNote } from "@/lib/notes/transfer"
 import {
@@ -29,6 +30,7 @@ export function TransferFolderRow({
   onToggleFolder: () => void
   onToggleSelection: (ids: readonly string[]) => void
 }) {
+  const { t } = useI18n()
   const Chevron = expanded ? ChevronDown : ChevronRight
   const FolderIcon = expanded ? FolderOpen : Folder
   const ids = useMemo(() => getFolderNoteIds(folder), [folder])
@@ -39,7 +41,11 @@ export function TransferFolderRow({
       className="min-h-10 flex-row items-center border-b border-border bg-muted/30"
     >
       <TransferCheckbox
-        label={`Select ${searching ? "matching notes" : "all notes"} in ${folder.id}`}
+        label={
+          searching
+            ? t("transfer.selectFolderMatching", { folder: folder.id })
+            : t("transfer.selectFolderAll", { folder: folder.id })
+        }
         checked={getTransferSelectionState(selected, ids)}
         disabled={disabled}
         onPress={() => onToggleSelection(ids)}

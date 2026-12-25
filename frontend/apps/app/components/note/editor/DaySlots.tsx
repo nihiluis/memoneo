@@ -6,6 +6,7 @@ import { dayTarget } from "@/components/drag/dragState"
 import { LandingBounce } from "@/components/drag/LandingBounce"
 import { useDropArea } from "@/components/drag/useDropArea"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { getPlannerList, type Todo } from "@/lib/planner/items"
 import { getDropDays } from "@/lib/planner/lineTodo"
 import { usePlannerItemsQuery } from "@/lib/planner/query"
@@ -25,6 +26,7 @@ type DaySlotsProps = {
 
 /** Days to plan a line for, in the place of the toolbar. */
 export function DaySlots({ color, onCancel, onChoose }: DaySlotsProps) {
+  const { t } = useI18n()
   const today = useToday()
   const { data: items = [] } = usePlannerItemsQuery()
   const todos = getPlannerList(items, "todo").open as Todo[]
@@ -47,7 +49,7 @@ export function DaySlots({ color, onCancel, onChoose }: DaySlotsProps) {
           />
         ))}
         {onCancel && (
-          <ToolbarButton accessibilityLabel="Cancel planning" color={color} onPress={onCancel}>
+          <ToolbarButton accessibilityLabel={t("editor.cancelPlanning")} color={color} onPress={onCancel}>
             <X color="#8b8b97" size={18} />
           </ToolbarButton>
         )}
@@ -59,6 +61,7 @@ export function DaySlots({ color, onCancel, onChoose }: DaySlotsProps) {
 type DaySlotProps = { color: PaletteName; count: number; day: string; onPress: () => void; title: string }
 
 function DaySlot({ color, count, day, onPress, title }: DaySlotProps) {
+  const { t } = useI18n()
   const { ref, isHovered, landedAt } = useDropArea(dayTarget(day), "line")
   const { solid, tint, text } = usePalette()[color]
   return (
@@ -73,7 +76,9 @@ function DaySlot({ color, count, day, onPress, title }: DaySlotProps) {
           <MText className="text-sm font-bold" numberOfLines={1} style={isHovered ? { color: text } : undefined}>
             {title}
           </MText>
-          <MText className="text-xs text-muted-foreground">{count ? `${count} to do` : "Free"}</MText>
+          <MText className="text-xs text-muted-foreground">
+            {count ? t("editor.slotCount", { count }) : t("editor.slotFree")}
+          </MText>
         </Pressable>
       </LandingBounce>
     </View>

@@ -5,6 +5,7 @@ import MView from "../reusables/MView"
 import { Button } from "../reusables/Button"
 import { useSetAtom } from "jotai"
 import { audioAtom } from "@/lib/audio/state"
+import { t } from "@/lib/i18n"
 import { Mic, PauseCircle, PlayCircle, StopCircle } from "@/lib/icons"
 
 export default function AudioRecorder() {
@@ -14,7 +15,7 @@ export default function AudioRecorder() {
     ;(async () => {
       const status = await AudioModule.requestRecordingPermissionsAsync()
       if (!status.granted) {
-        Alert.alert("Permission to access microphone was denied")
+        Alert.alert(t("records.micPermissionDenied"))
       }
       setPermissionGranted(status.granted)
     })()
@@ -42,7 +43,7 @@ function AudioRecorderInner() {
         await audioRecorder.prepareToRecordAsync()
       } catch (err) {
         console.error("Failed to prepare recording:", err)
-        Alert.alert("Failed to prepare recording. Please try again.")
+        Alert.alert(t("records.prepareRecordingFailed"))
         return
       }
     }

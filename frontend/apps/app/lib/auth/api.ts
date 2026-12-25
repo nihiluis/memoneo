@@ -1,6 +1,7 @@
 import protect from "await-protect"
 import axios from "axios"
 import { getAuthUrl } from "../settings/urls"
+import { t } from "../i18n"
 import { CHECK_AUTH_PATH, LOGIN_PATH } from "@/constants/env"
 import enckey from "@/modules/enckey"
 import { decodeBase64String } from "../base64"
@@ -117,8 +118,7 @@ export async function apiLogin(
         token: "",
         userId: "",
         mail,
-        errorMessage:
-          "Could not unlock your encryption key. Check your password and try again.",
+        errorMessage: t("auth.unlockKeyFailed"),
       }
     }
   }

@@ -11,9 +11,16 @@ vi.mock("@/lib/auth/state", () => ({
   authAtom: "auth",
   tokenAtom: "token",
 }))
-vi.mock("jotai", () => ({
-  useAtom: (atom: string) => [atom === "auth" ? auth : "", vi.fn()],
-}))
+vi.mock("jotai", async importOriginal => {
+  const actual = await importOriginal<typeof import("jotai")>()
+  return {
+    ...actual,
+    useAtom: (atom: unknown) =>
+      atom === "auth" || atom === "token"
+        ? [atom === "auth" ? auth : "", vi.fn()]
+        : actual.useAtom(atom as never),
+  }
+})
 vi.mock("@/lib/auth/api", () => ({ apiLogin: vi.fn() }))
 vi.mock("@/hooks/useColorScheme", () => ({
   useColorScheme: () => ({ colorScheme: "dark" }),

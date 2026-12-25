@@ -2,6 +2,7 @@ import { AlertCircle, CloudCheck, Search } from "lucide-react-native"
 import { ActivityIndicator, View } from "react-native"
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 
 export function TransferListState({
   loading,
@@ -16,11 +17,12 @@ export function TransferListState({
   searching: boolean
   retry: () => void
 }) {
+  const { t } = useI18n()
   const Icon = error ? AlertCircle : searching ? Search : CloudCheck
   return (
     <View className="flex-1 items-center justify-center gap-3 px-6 py-16">
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Loading notes" />
+        <ActivityIndicator accessibilityLabel={t("transfer.loadingNotes")} />
       ) : (
         <Icon
           size={30}
@@ -30,29 +32,29 @@ export function TransferListState({
       )}
       <MText className="text-lg font-semibold text-center">
         {!signedIn
-          ? "Sign in to see your notes"
+          ? t("transfer.signedOutHeading")
           : loading
-          ? "Finding your notes…"
+          ? t("transfer.loadingHeading")
           : error
-          ? "Couldn’t load your notes"
+          ? t("transfer.errorHeading")
           : searching
-          ? "No matching notes"
-          : "You’re all caught up"}
+          ? t("transfer.noResultsHeading")
+          : t("transfer.emptyHeading")}
       </MText>
       <MText className="max-w-sm text-center text-sm leading-6 text-muted-foreground">
         {!signedIn
-          ? "Connect your account to upload, download, and sync."
+          ? t("transfer.signedOutDescription")
           : error
-          ? "We couldn’t reach your notes server. Check your connection and backend URL in Settings, then try again."
+          ? t("transfer.errorDescription")
           : loading
-          ? "Checking this device and your remote library."
+          ? t("transfer.loadingDescription")
           : searching
-          ? "Try another title or folder name."
-          : "There are no notes available for this action."}
+          ? t("transfer.noResultsDescription")
+          : t("transfer.emptyDescription")}
       </MText>
       {error && (
         <Button variant="outline" className="mt-2" onPress={retry}>
-          <MText>Try again</MText>
+          <MText>{t("common.tryAgain")}</MText>
         </Button>
       )}
     </View>

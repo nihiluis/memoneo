@@ -15,6 +15,7 @@ import { createLocalNote } from "@/lib/notes/local"
 import { NOTES_LOCAL_QUERY_KEY } from "@/lib/notes/query"
 import { downloadBlob } from "@/lib/web/download"
 import { Alert } from "@/lib/alert"
+import { useI18n } from "@/lib/i18n"
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
 
@@ -25,6 +26,7 @@ export default function RecordScreen() {
 }
 
 function RecordScreenContent({ recordId }: { recordId: string }) {
+  const { t } = useI18n()
   const transcriptionAvailable = useTranscriptionAvailable()
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -66,7 +68,7 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
       await updateMetadata(record.filename, metadata)
       setRecord({ ...record, metadata })
       if (result.status === "FAILED")
-        setError("Transcription failed. Try again.")
+        setError(t("records.transcriptionFailedRetry"))
     } catch (error) {
       setError(String(error))
     } finally {
@@ -90,7 +92,7 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
     <ScrollView className="flex-1 bg-background p-6">
       <View className="mx-auto w-full max-w-3xl gap-4">
         <Button variant="ghost" onPress={() => router.replace("/records")}>
-          <MText>Back to recordings</MText>
+          <MText>{t("records.backToRecordings")}</MText>
         </Button>
         {error && (
           <MText accessibilityRole="alert" className="text-red-500">
@@ -102,7 +104,7 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
             <MText className="text-3xl font-bold">{record.title}</MText>
             <MText>{record.dateString}</MText>
             <audio
-              aria-label="Recording playback"
+              aria-label={t("records.playbackLabel")}
               controls
               src={record.uri}
               style={{ width: "100%" }}
@@ -110,8 +112,8 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
             <MText selectable>
               {record.metadata.transcribe.text ||
                 (transcriptionAvailable
-                  ? "Transcribe this recording to create a note."
-                  : "Play or download this recording.")}
+                  ? t("records.transcribeWebPrompt")
+                  : t("records.playOrDownload"))}
             </MText>
             {transcriptionAvailable && (
               <Button
@@ -120,7 +122,7 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
                   void transcribe()
                 }}
               >
-                <MText>{busy ? "Working…" : "Transcribe"}</MText>
+                <MText>{busy ? t("common.working") : t("records.transcribe")}</MText>
               </Button>
             )}
             <Button
@@ -129,7 +131,7 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
                 void saveNote()
               }}
             >
-              <MText>{saved ? "Note saved" : "Save transcript as note"}</MText>
+              <MText>{saved ? t("records.noteSaved") : t("records.saveTranscriptAsNote")}</MText>
             </Button>
             <Button
               variant="outline"
@@ -144,16 +146,16 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
                   .catch(error => setError(String(error)))
               }}
             >
-              <MText>Download audio</MText>
+              <MText>{t("records.downloadAudio")}</MText>
             </Button>
             <Button
               variant="danger"
               isDisabled={busy}
               onPress={() =>
-                Alert.alert("Delete recording?", record.title, [
-                  { text: "Cancel", style: "cancel" },
+                Alert.alert(t("records.deleteRecordingTitle"), record.title, [
+                  { text: t("common.cancel"), style: "cancel" },
                   {
-                    text: "Delete",
+                    text: t("common.delete"),
                     style: "destructive",
                     onPress: () => {
                       void deleteRecordFile(record)
@@ -164,7 +166,7 @@ function RecordScreenContent({ recordId }: { recordId: string }) {
                 ])
               }
             >
-              <MText>Delete recording</MText>
+              <MText>{t("records.deleteRecording")}</MText>
             </Button>
           </>
         )}

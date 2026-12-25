@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native"
 
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { addDays, getMonthWeeks, getNextMonday, parseDay } from "@/lib/planner/dates"
 
 type DueDatePickerProps = {
@@ -13,15 +14,16 @@ type DueDatePickerProps = {
 }
 
 export function DueDatePicker({ value, today, onChange }: DueDatePickerProps) {
+  const { t, intlLocale } = useI18n()
   const [month, setMonth] = useState(() => {
     const date = parseDay(value ?? today)
     return new Date(date.getFullYear(), date.getMonth(), 1)
   })
   const weeks = getMonthWeeks(month.getFullYear(), month.getMonth())
   const shortcuts = [
-    { label: "Today", day: today },
-    { label: "Tomorrow", day: addDays(today, 1) },
-    { label: "Next week", day: getNextMonday(today) },
+    { label: t("planner.today"), day: today },
+    { label: t("planner.tomorrow"), day: addDays(today, 1) },
+    { label: t("planner.nextWeek"), day: getNextMonday(today) },
   ]
 
   function moveMonth(count: number) {
@@ -38,19 +40,19 @@ export function DueDatePicker({ value, today, onChange }: DueDatePickerProps) {
         ))}
         {value && (
           <Button size="sm" variant="ghost" onPress={() => onChange(undefined)}>
-            <MText className="text-sm text-muted-foreground">No date</MText>
+            <MText className="text-sm text-muted-foreground">{t("planner.noDate")}</MText>
           </Button>
         )}
       </View>
       <View className="w-full max-w-xs">
         <View className="flex-row items-center">
           <MText className="flex-1 pl-2 text-sm font-semibold">
-            {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            {month.toLocaleDateString(intlLocale, { month: "long", year: "numeric" })}
           </MText>
-          <Button isIconOnly variant="ghost" className="h-10" accessibilityLabel="Previous month" onPress={() => moveMonth(-1)}>
+          <Button isIconOnly variant="ghost" className="h-10" accessibilityLabel={t("planner.previousMonth")} onPress={() => moveMonth(-1)}>
             <ChevronLeft size={18} color="#a1a1aa" />
           </Button>
-          <Button isIconOnly variant="ghost" className="h-10" accessibilityLabel="Next month" onPress={() => moveMonth(1)}>
+          <Button isIconOnly variant="ghost" className="h-10" accessibilityLabel={t("planner.nextMonth")} onPress={() => moveMonth(1)}>
             <ChevronRight size={18} color="#a1a1aa" />
           </Button>
         </View>
@@ -58,14 +60,14 @@ export function DueDatePicker({ value, today, onChange }: DueDatePickerProps) {
           {Array.from({ length: 7 }, (_, index) => (
             <MText key={index} className="flex-1 py-1 text-center text-xs text-muted-foreground">
               {/* January 1, 2024 was a Monday. */}
-              {new Date(2024, 0, index + 1).toLocaleDateString(undefined, { weekday: "short" })}
+              {new Date(2024, 0, index + 1).toLocaleDateString(intlLocale, { weekday: "short" })}
             </MText>
           ))}
         </View>
         {weeks.map((week, index) => (
           <View key={index} className="flex-row">
             {week.map((day, weekday) => day
-              ? <Day key={day} day={day} today={today} selected={day === value} onPress={() => onChange(day)} />
+              ? <Day key={day} day={day} today={today} intlLocale={intlLocale} selected={day === value} onPress={() => onChange(day)} />
               : <View key={weekday} className="h-10 flex-1" />)}
           </View>
         ))}
@@ -74,9 +76,10 @@ export function DueDatePicker({ value, today, onChange }: DueDatePickerProps) {
   )
 }
 
-function Day({ day, today, selected, onPress }: {
+function Day({ day, today, intlLocale, selected, onPress }: {
   day: string
   today: string
+  intlLocale: string | undefined
   selected: boolean
   onPress: () => void
 }) {
@@ -88,7 +91,7 @@ function Day({ day, today, selected, onPress }: {
   return (
     <View className="h-10 flex-1 items-center justify-center">
       <Pressable
-        accessibilityLabel={date.toLocaleDateString(undefined, { dateStyle: "full" })}
+        accessibilityLabel={date.toLocaleDateString(intlLocale, { dateStyle: "full" })}
         accessibilityRole="button"
         accessibilityState={{ selected }}
         className={`h-9 w-9 items-center justify-center rounded-full web:cursor-pointer ${selected ? "bg-primary" : "hover:bg-accent focus:bg-accent active:bg-accent"}`}

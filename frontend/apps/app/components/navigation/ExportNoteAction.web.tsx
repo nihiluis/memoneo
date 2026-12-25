@@ -3,11 +3,13 @@ import { Download } from "lucide-react-native"
 import { Pressable } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { cn } from "@/lib/reusables/utils"
 import { downloadBlob } from "@/lib/web/download"
 import { getNoteFileName } from "./noteFileName"
 
 export function ExportNoteAction({ note }: { note: Note }) {
+  const { t } = useI18n()
   const disabled = note.id === "unsaved"
 
   return (
@@ -31,7 +33,7 @@ export function ExportNoteAction({ note }: { note: Note }) {
       )}
     >
       <Download size={18} color="#a1a1aa" />
-      <MText className="text-[15px] font-bold text-zinc-100">Export note</MText>
+      <MText className="text-[15px] font-bold text-zinc-100">{t("drawer.exportNote")}</MText>
     </Pressable>
   )
 }

@@ -27,8 +27,9 @@ import { TransferListState } from "@/components/transfers/TransferListState"
 import { TransferNoteRow } from "@/components/transfers/TransferNoteRow"
 import { TransferNotePreview } from "@/components/transfers/TransferNotePreview"
 import { TransferFolderRow } from "@/components/transfers/TransferFolderRow"
+import { useI18n } from "@/lib/i18n"
 
-const labels = { upload: "Upload", download: "Download", sync: "Sync" }
+const actions: readonly TransferAction[] = ["upload", "download", "sync"]
 const icons = {
   upload: ArrowUpFromLine,
   download: ArrowDownToLine,
@@ -37,6 +38,12 @@ const icons = {
 const emptyNotes: TransferNote[] = []
 
 export default function TransferScreen() {
+  const { t } = useI18n()
+  const labels: Record<TransferAction, string> = {
+    upload: t("transfer.upload"),
+    download: t("transfer.download"),
+    sync: t("transfer.sync"),
+  }
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ action?: string }>()
   const initial = params.action
@@ -107,9 +114,7 @@ export default function TransferScreen() {
       setMessage(describeSyncResult(result))
       setSelected(new Set())
     } catch {
-      setMessage(
-        "The action stopped. Some notes may have completed. Refreshing the list before you retry."
-      )
+      setMessage(t("transfer.actionStopped"))
     } finally {
       await query.refetch()
     }
@@ -150,7 +155,7 @@ export default function TransferScreen() {
           <View className="flex-row items-center gap-2">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back to notes"
+              accessibilityLabel={t("transfer.backToNotes")}
               onPress={() => {
                 if (router.canGoBack()) router.back()
                 else router.replace("/")
@@ -160,14 +165,14 @@ export default function TransferScreen() {
               <ArrowLeft size={20} color="#71717a" />
             </Pressable>
             <MText accessibilityRole="header" className="text-xl font-semibold">
-              Transfer notes
+              {t("transfer.title")}
             </MText>
           </View>
           <View
             accessibilityRole="tablist"
             className="flex-row gap-1 self-start rounded-lg bg-muted p-1"
           >
-            {(Object.keys(labels) as TransferAction[]).map(kind => {
+            {actions.map(kind => {
               const Icon = icons[kind]
               return (
                 <Pressable
@@ -206,8 +211,8 @@ export default function TransferScreen() {
             <View className="min-h-10 flex-row items-center gap-2 rounded-md border border-border px-3 sm:flex-1">
               <Search size={16} color="#71717a" />
               <TextInput
-                accessibilityLabel="Search notes"
-                placeholder="Search notes or folders…"
+                accessibilityLabel={t("transfer.searchNotes")}
+                placeholder={t("transfer.searchPlaceholder")}
                 placeholderTextColor="#71717a"
                 value={search}
                 onChangeText={value => {
@@ -220,7 +225,7 @@ export default function TransferScreen() {
             <View className="flex-row flex-wrap items-center justify-between gap-x-3 px-1">
               {!hasError && !loading && (
                 <MText className="text-xs text-muted-foreground">
-                  {notes.length} notes · {selectedIds.size} selected
+                  {t("transfer.summary", { total: notes.length, selected: selectedIds.size })}
                 </MText>
               )}
               <View className="flex-row gap-3">
@@ -233,7 +238,7 @@ export default function TransferScreen() {
                   }
                 >
                   <MText className="text-xs font-medium">
-                    Select {searching ? "results" : "all"}
+                    {searching ? t("transfer.selectResults") : t("transfer.selectAll")}
                   </MText>
                 </Pressable>
                 {!!selectedIds.size && (
@@ -244,7 +249,7 @@ export default function TransferScreen() {
                     onPress={() => setSelected(new Set())}
                   >
                     <MText className="text-xs text-muted-foreground">
-                      Clear
+                      {t("common.clear")}
                     </MText>
                   </Pressable>
                 )}
@@ -317,8 +322,8 @@ export default function TransferScreen() {
                   className="mr-auto text-xs text-muted-foreground"
                 >
                   {isSyncing
-                    ? `${labels[action]} in progress…`
-                    : "Notes edited on two devices keep both versions."}
+                    ? t("transfer.inProgress", { action: labels[action] })
+                    : t("transfer.conflictHint")}
                 </MText>
               )}
               <View className="flex-row flex-wrap gap-2">
@@ -330,8 +335,9 @@ export default function TransferScreen() {
                   }}
                 >
                   <MText className="text-sm">
-                    {labels[action]} all
-                    {notes.length ? ` (${notes.length})` : ""}
+                    {notes.length
+                      ? t("transfer.actionAllCount", { action: labels[action], count: notes.length })
+                      : t("transfer.actionAll", { action: labels[action] })}
                   </MText>
                 </Button>
                 <Button
@@ -341,8 +347,9 @@ export default function TransferScreen() {
                   }}
                 >
                   <MText className="text-sm">
-                    {labels[action]} selected
-                    {selectedIds.size ? ` (${selectedIds.size})` : ""}
+                    {selectedIds.size
+                      ? t("transfer.actionSelectedCount", { action: labels[action], count: selectedIds.size })
+                      : t("transfer.actionSelected", { action: labels[action] })}
                   </MText>
                 </Button>
               </View>

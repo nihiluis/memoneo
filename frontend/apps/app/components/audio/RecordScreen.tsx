@@ -16,6 +16,7 @@ import { isAvailableAsync, shareAsync } from "expo-sharing"
 import { useTranscriptionAvailable } from "@/lib/transcribe/useTranscriptionAvailable"
 import { pollTranscription, queueTranscription } from "@/lib/transcribe"
 import { useMutation } from "@tanstack/react-query"
+import { useI18n } from "@/lib/i18n"
 import { createLocalNote } from "@/lib/notes/local"
 
 export default function RecordScreen() {
@@ -25,6 +26,7 @@ export default function RecordScreen() {
 }
 
 function RecordScreenContent({ recordId }: { recordId?: string }) {
+  const { t } = useI18n()
   const transcriptionAvailable = useTranscriptionAvailable()
   const [metadata, setMetadata] = useState<RecordFileMetadata | null>(null)
   const [recordFileData, setRecordFileData] =
@@ -50,20 +52,20 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
 
     const available = await isAvailableAsync()
     if (!available) {
-      Alert.alert("Error", "Sharing is not available.")
+      Alert.alert(t("common.error"), t("records.sharingNotAvailable"))
       return
     }
 
     try {
       await shareAsync(recordFileData.uri, {
         mimeType: "audio/mpeg",
-        dialogTitle: "Open audio file",
+        dialogTitle: t("records.openAudioFile"),
       })
     } catch (error) {
       console.error("Failed to share record", error)
-      Alert.alert("Error", "Failed to share record.")
+      Alert.alert(t("common.error"), t("records.shareFailed"))
     }
-  }, [recordFileData])
+  }, [recordFileData, t])
 
   const transcribeMutation = useMutation({
     mutationFn: async (uri: string) => {
@@ -126,9 +128,9 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
       }
     } catch (error) {
       console.error("Failed to queue transcription", error)
-      Alert.alert("Error", "Failed to queue transcription.")
+      Alert.alert(t("common.error"), t("records.queueTranscriptionFailed"))
     }
-  }, [pendingTranscription, recordFileData, syncMetadata, transcribeMutation, transcriptionAvailable])
+  }, [pendingTranscription, recordFileData, syncMetadata, t, transcribeMutation, transcriptionAvailable])
 
   return (
     <>
@@ -141,7 +143,7 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
         {!recordFileData && (
           <MView className="flex-1">
             <MText className="text-muted-foreground">
-              Record not available.
+              {t("records.notAvailable")}
             </MText>
           </MView>
         )}
@@ -155,8 +157,8 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
                 {hasTranscript
                   ? metadata.transcribe.text
                   : transcriptionAvailable
-                    ? "Click on the transcribe button to convert this audio file to text."
-                    : "Play or share this recording."}
+                    ? t("records.clickToTranscribe")
+                    : t("records.playOrShare")}
               </MText>
             </MView>
             <MView className="gap-4">
@@ -165,11 +167,11 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
                 variant="outline"
                 size="lg"
                 onPress={openRecordExternally}>
-                <MText>Share</MText>
+                <MText>{t("records.share")}</MText>
               </Button>
               {!hasTranscript && transcriptionAvailable && (
                 <Button variant="outline" size="lg" onPress={transcribeRecord}>
-                  <MText>Transcribe</MText>
+                  <MText>{t("records.transcribe")}</MText>
                 </Button>
               )}
               {hasTranscript && (
@@ -177,11 +179,11 @@ function RecordScreenContent({ recordId }: { recordId?: string }) {
                   variant="outline"
                   size="lg"
                   onPress={() => saveNoteMutation.mutate()}>
-                  <MText>Save note</MText>
+                  <MText>{t("records.saveNote")}</MText>
                 </Button>
               )}
               <Button variant="danger" size="lg">
-                <MText>Delete</MText>
+                <MText>{t("common.delete")}</MText>
               </Button>
             </MView>
           </MView>

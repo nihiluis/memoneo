@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native"
 
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { formatCompletionDate, formatDueDate } from "@/lib/planner/dates"
 import type { PlannerConflict, PlannerEntry } from "@/lib/planner/items"
 import type { PlannerChange } from "@/lib/planner/storage"
@@ -24,12 +25,17 @@ type RowProps = {
 }
 
 export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit, onCancel, onChange }: RowProps) {
+  const { t, intlLocale } = useI18n()
   if (editing) {
     return <PlannerItemEditor item={item} today={today} disabled={disabled} onCancel={onCancel} onChange={onChange} />
   }
 
   const completed = item.completedAt !== null
-  const action = completed ? "Reopen" : item.type === "goal" ? "Mark achieved" : "Complete"
+  const checkboxLabel = completed
+    ? t("planner.reopenItem", { title: item.title })
+    : item.type === "goal"
+      ? t("planner.markAchievedItem", { title: item.title })
+      : t("planner.completeItem", { title: item.title })
 
   const dueDate = item.type === "todo" ? item.dueDate : undefined
 
@@ -37,13 +43,13 @@ export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit
     <View className="border-b border-border py-1">
       <View className="flex-row items-start gap-1">
         <PlannerCheckbox
-          label={`${action} ${item.title}`}
+          label={checkboxLabel}
           checked={completed}
           disabled={disabled}
           onPress={() => onChange({ action: completed ? "reopen" : "complete", item })}
         />
         <Pressable
-          accessibilityLabel={`Edit ${item.title}`}
+          accessibilityLabel={t("planner.editItem", { title: item.title })}
           accessibilityRole="button"
           className="min-h-10 flex-1 justify-center rounded-md px-2 py-2 hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
           disabled={disabled}
@@ -58,7 +64,9 @@ export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit
             <View className="mt-0.5 flex-row items-center gap-1">
               <CircleCheck size={14} color="#71717a" />
               <MText className="text-sm text-muted-foreground">
-                {item.type === "goal" ? "Achieved" : "Completed"} {formatCompletionDate(item.completedAt, today)}
+                {item.type === "goal"
+                  ? t("planner.achievedAt", { date: formatCompletionDate(item.completedAt, today, intlLocale) })
+                  : t("planner.completedAt", { date: formatCompletionDate(item.completedAt, today, intlLocale) })}
               </MText>
             </View>
           )}
@@ -72,11 +80,12 @@ export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit
 }
 
 function DueDate({ day, today, overdue }: { day: string; today: string; overdue: boolean }) {
+  const { intlLocale } = useI18n()
   return (
     <View className="mt-0.5 flex-row items-center gap-1">
       <CalendarDays size={14} color={overdue ? "#ef4444" : "#71717a"} />
       <MText className={`text-sm ${overdue ? "text-red-500" : "text-muted-foreground"}`}>
-        {formatDueDate(day, today)}
+        {formatDueDate(day, today, intlLocale)}
       </MText>
     </View>
   )
@@ -85,42 +94,50 @@ function DueDate({ day, today, overdue }: { day: string; today: string; overdue:
 function ItemConflict({ item, today, conflict, disabled, onChange }: Pick<RowProps, "item" | "today" | "disabled" | "onChange"> & {
   conflict: PlannerConflict
 }) {
+  const { t, intlLocale } = useI18n()
+  const lines: string[] = []
+  if (conflict.title !== undefined) lines.push(t("planner.conflictFieldTitle", { value: conflict.title }))
+  if (conflict.description !== undefined) {
+    lines.push(t("planner.conflictFieldDescription", { value: conflict.description ?? t("planner.conflictNone") }))
+  }
+  if (conflict.dueDate !== undefined) {
+    lines.push(
+      t("planner.conflictFieldDue", {
+        value: conflict.dueDate ? formatDueDate(conflict.dueDate, today, intlLocale) : t("planner.conflictNoDate"),
+      })
+    )
+  }
+  if (conflict.completedAt !== undefined) {
+    lines.push(conflict.completedAt ? t("planner.conflictCompleted") : t("planner.conflictNotCompleted"))
+  }
+
   return (
     <View className="mb-2 ml-11 gap-2 rounded-md border border-border px-3 py-3">
-      <MText className="text-sm font-semibold">Edited on two devices</MText>
+      <MText className="text-sm font-semibold">{t("planner.conflictTitle")}</MText>
       <MText className="text-sm text-muted-foreground">
-        Shown above is the synced version. This device had:
+        {t("planner.conflictBody")}
       </MText>
-      {describeConflict(conflict, today).map(line => <MText key={line} className="text-sm">{line}</MText>)}
+      {lines.map(line => <MText key={line} className="text-sm">{line}</MText>)}
       <View className="flex-row flex-wrap gap-2">
         <Button
           size="sm"
           variant="outline"
-          accessibilityLabel={`Keep synced version of ${item.title}`}
+          accessibilityLabel={t("planner.keepSyncedVersionOf", { title: item.title })}
           disabled={disabled}
           onPress={() => onChange({ action: "resolve", item, use: "current" })}
         >
-          <MText className="text-sm">Keep synced version</MText>
+          <MText className="text-sm">{t("planner.keepSyncedVersion")}</MText>
         </Button>
         <Button
           size="sm"
           variant="outline"
-          accessibilityLabel={`Use this device’s version of ${item.title}`}
+          accessibilityLabel={t("planner.useThisDeviceOf", { title: item.title })}
           disabled={disabled}
           onPress={() => onChange({ action: "resolve", item, use: "other" })}
         >
-          <MText className="text-sm">Use this device’s</MText>
+          <MText className="text-sm">{t("planner.useThisDevice")}</MText>
         </Button>
       </View>
     </View>
   )
-}
-
-function describeConflict({ title, description, dueDate, completedAt }: PlannerConflict, today: string) {
-  const lines: string[] = []
-  if (title !== undefined) lines.push(`Title: ${title}`)
-  if (description !== undefined) lines.push(`Description: ${description ?? "none"}`)
-  if (dueDate !== undefined) lines.push(`Due: ${dueDate ? formatDueDate(dueDate, today) : "no date"}`)
-  if (completedAt !== undefined) lines.push(completedAt ? "Completed" : "Not completed")
-  return lines
 }

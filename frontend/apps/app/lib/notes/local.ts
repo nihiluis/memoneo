@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n"
 import {
   createUnsavedNote,
   markdownFileToNote,
@@ -109,7 +110,7 @@ export async function moveLocalNote(note: Note, path: string): Promise<Note> {
   const title = await uniqueFileTitle(from.title, path)
   const notesDir = ensureNotesDir()
   const file = new File(ensureRelativeDirectory(notesDir, from.path), `${from.title}.md`)
-  if (!file.exists) throw new Error("This note could not be found.")
+  if (!file.exists) throw new Error(t("editor.noteNotFound"))
   file.moveSync(new File(ensureRelativeDirectory(notesDir, path), `${title}.md`))
   return withLocation(note, { title, path })
 }
@@ -123,7 +124,7 @@ export async function restoreLocalNote(note: Note): Promise<Note> {
   return restored
 }
 
-export async function createLocalFolder(parentPath = "", name = "New folder") {
+export async function createLocalFolder(parentPath = "", name = t("drawer.newFolder")) {
   const notesDir = ensureNotesDir()
   const targetParent = ensureRelativeDirectory(notesDir, parentPath)
   const folderName = uniqueDirectoryName(targetParent, name)

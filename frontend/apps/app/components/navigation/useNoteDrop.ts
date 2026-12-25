@@ -6,6 +6,7 @@ import { useCallback } from "react"
 import { BIN_TARGET, folderTarget } from "@/components/drag/dragState"
 import { toastAtom } from "@/components/ui/Toast"
 import { Alert } from "@/lib/alert"
+import { t } from "@/lib/i18n"
 import { deleteLocalNote, moveLocalNote, restoreLocalNote } from "@/lib/notes/local"
 import { openDraftAtom } from "@/lib/notes/openDraft"
 import { NOTES_FOLDERS_QUERY_KEY, NOTES_LOCAL_QUERY_KEY, sortNotes } from "@/lib/notes/query"
@@ -65,18 +66,18 @@ export function useNoteDrop() {
       // so it can still have the old text here.
       const stored = queryClient.getQueryData<Note[]>(NOTES_LOCAL_QUERY_KEY)
       const note = (stored ?? store.get(notesAtom)).find(({ id }) => id === dropped.id) ?? dropped
-      const title = getNoteTitle(note) || "Untitled"
+      const title = getNoteTitle(note) || t("common.untitled")
 
       if (targetId === BIN_TARGET) {
-        await attempt("Delete failed", async () => {
+        await attempt(t("drawer.deleteFailed"), async () => {
           const wasSelected = store.get(selectedNoteIdAtom) === note.id
           await deleteLocalNote(note)
           replace(note.id, null)
           if (wasSelected) store.set(selectedNoteIdAtom, store.get(notesAtom)[0]?.id ?? "")
           store.set(toastAtom, {
-            message: `Deleted “${title}” from this device`,
+            message: t("drawer.deletedToast", { title }),
             undo: () =>
-              attempt("Undo failed", async () => {
+              attempt(t("drawer.undoFailed"), async () => {
                 const restored = await restoreLocalNote(note)
                 replace(note.id, restored)
                 if (wasSelected) store.set(selectedNoteIdAtom, restored.id)
@@ -90,11 +91,13 @@ export function useNoteDrop() {
       const path = targetId.slice(FOLDER_PREFIX.length)
       const oldPath = getNoteParentFolderId(note)
       if (path === oldPath) return
-      await attempt("Move failed", async () => {
+      await attempt(t("drawer.moveFailed"), async () => {
         const moved = await move(note, path)
         store.set(toastAtom, {
-          message: path ? `Moved to ${path.split("/").at(-1)}` : "Moved out of its folder",
-          undo: () => attempt("Undo failed", async () => void (await move(moved, oldPath))),
+          message: path
+            ? t("drawer.movedToFolderToast", { folder: path.split("/").at(-1) ?? path })
+            : t("drawer.movedOutOfFolderToast"),
+          undo: () => attempt(t("drawer.undoFailed"), async () => void (await move(moved, oldPath))),
         })
       })
     },
