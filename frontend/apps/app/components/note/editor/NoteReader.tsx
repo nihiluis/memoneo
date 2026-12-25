@@ -16,6 +16,7 @@ import {
 
 import { NoteEditorBody } from "./NoteEditorBody"
 import { NoteHeader } from "./NoteHeader"
+import { classifyIncomingNote, type NoteContent } from "./incomingNote"
 import { isDraftDirty, type DraftSnapshot } from "./draftSnapshot"
 import { normalizeNoteBody } from "./markdownInputMode"
 
@@ -35,6 +36,10 @@ export function NoteReader() {
   const bodyRef = useRef("")
   const savedDraftRef = useRef<DraftSnapshot | null>(null)
   const hydratedNoteIdRef = useRef<string | null>(null)
+  // The stored content that the current draft is based on.
+  const baseContentRef = useRef<NoteContent | null>(null)
+  // Remounts the body editor, which otherwise keeps its text for the same note.
+  const [reloadCount, setReloadCount] = useState(0)
   const queryClient = useQueryClient()
   const setSelectedNoteId = useSetAtom(selectedNoteIdAtom)
 
@@ -100,6 +105,9 @@ export function NoteReader() {
       }
 
       savedDraftRef.current = result.draft
+      if (noteRef.current?.id === result.note.id) {
+        baseContentRef.current = result.note
+      }
       updateUnsavedChanges()
     },
     onError: error => {
@@ -137,16 +145,40 @@ export function NoteReader() {
   }, [updateUnsavedChanges])
 
   // When the selected note (or its id) changes: sync refs, reset draft/saved snapshots,
-  // and hydrate title/body/style from the server note. Same id + new object only updates noteRef.
+  // and hydrate title/body/style from the server note. Same id + new object only updates noteRef,
+  // unless a sync replaced the content.
   useEffect(() => {
     const noteId = note?.id ?? null
     if (hydratedNoteIdRef.current === noteId) {
-      noteRef.current = note
-      return
+      const currentNote = noteRef.current
+      if (!note || !currentNote) {
+        noteRef.current = note
+        return
+      }
+
+      const change = classifyIncomingNote(
+        baseContentRef.current,
+        note,
+        isDraftDirty(savedDraftRef.current, {
+          noteId: note.id,
+          title: titleRef.current,
+          body: bodyRef.current,
+        })
+      )
+      if (change === "adopt") {
+        noteRef.current = note
+        return
+      }
+      if (change === "keepDraft") {
+        noteRef.current = { ...note, version: currentNote.version }
+        return
+      }
+      setReloadCount(count => count + 1)
     }
 
     hydratedNoteIdRef.current = noteId
     noteRef.current = note
+    baseContentRef.current = note
 
     const nextTitle = note?.title ?? ""
     const nextBody = normalizeNoteBody(note?.body ?? "")
@@ -195,6 +227,7 @@ export function NoteReader() {
 
       {!isLoading && !error && note && (
         <NoteEditorBody
+          key={reloadCount}
           defaultBody={normalizeNoteBody(note.body)}
           noteId={note.id}
           onBodyChange={handleBodyChange}

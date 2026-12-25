@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
@@ -172,6 +173,7 @@ func (api *API) upsertNote(c echo.Context) error {
 // @Success 200 {object} NoteResponse
 // @Failure 401 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
+// @Failure 409 {object} ErrorResponse "The note is not at the expected version"
 // @Failure 422 {object} ErrorResponse
 // @Router /notes/{id} [put]
 func (api *API) updateNote(c echo.Context) error {
@@ -308,6 +310,9 @@ func (api *API) upsertNoteFile(c echo.Context) error {
 
 func (api *API) respondWithUpdate(c echo.Context, id string, update notes.NoteUpdate) error {
 	note, err := api.notes.Update(c.Request().Context(), userID(c), id, update)
+	if errors.Is(err, notes.ErrVersionConflict) {
+		return c.JSON(http.StatusConflict, ErrorResponse{Message: "note was changed since the expected version"})
+	}
 	if err != nil {
 		return err
 	}

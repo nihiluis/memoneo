@@ -219,6 +219,12 @@ export interface components {
             body?: string;
             body_iv?: string;
             date?: string;
+            /**
+             * @description The version this update is based on. If the note has another version the
+             *     update is rejected with 409; otherwise the server increments the version
+             *     and ignores the version field.
+             */
+            expected_version?: number;
             /** Format: uuid */
             id?: string;
             title?: string;
@@ -535,6 +541,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description The note is not at the expected version */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

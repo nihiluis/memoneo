@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -213,6 +214,7 @@ func TestValidation(t *testing.T) {
 		{"missing body", http.MethodPut, "/note", missingBody},
 		{"invalid date", http.MethodPost, "/notes/bulk", []any{badDate}},
 		{"invalid version", http.MethodPut, "/notes/" + noteID, map[string]any{"version": 0}},
+		{"invalid expected version", http.MethodPut, "/notes/" + noteID, map[string]any{"expected_version": 0}},
 		{"missing file path", http.MethodPut, "/notes/" + noteID + "/file", map[string]any{"title": "Root note"}},
 	}
 	for _, tc := range cases {
@@ -328,4 +330,51 @@ func TestNotesLifecycle(t *testing.T) {
 	if rec := s.do(t, http.MethodPut, "/notes/"+noteID, tokenA, map[string]any{}, nil); rec.Code != http.StatusNotFound {
 		t.Fatalf("deleted note still updatable: %d", rec.Code)
 	}
+}
+
+func TestExpectedVersion(t *testing.T) {
+	s := newDatabaseTestServer(t)
+	tokenA := s.token(t, userA)
+	tokenB := s.token(t, userB)
+	path := "/notes/" + noteID
+	if rec := s.do(t, http.MethodPut, "/note", tokenA, noteInput(noteID, "First"), nil); rec.Code != http.StatusOK {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
+	}
+
+	var updated NoteResponse
+	rec := s.do(t, http.MethodPut, path, tokenA, map[string]any{"title": "Second", "expected_version": 1, "version": 40}, &updated)
+	if rec.Code != http.StatusOK || updated.Version != 2 || updated.Title != "Second" {
+		t.Fatalf("matching version: %d %s", rec.Code, rec.Body.String())
+	}
+
+	if rec := s.do(t, http.MethodPut, path, tokenA, map[string]any{"title": "Stale", "expected_version": 1}, nil); rec.Code != http.StatusConflict {
+		t.Fatalf("stale version: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := s.do(t, http.MethodPut, path, tokenB, map[string]any{"title": "Stale", "expected_version": 1}, nil); rec.Code != http.StatusNotFound {
+		t.Fatalf("foreign note: %d %s", rec.Code, rec.Body.String())
+	}
+	var unchanged NoteResponse
+	s.do(t, http.MethodPut, path, tokenA, map[string]any{}, &unchanged)
+	if unchanged.Title != "Second" || unchanged.Version != 2 {
+		t.Fatalf("rejected update changed the note: %+v", unchanged)
+	}
+
+	t.Run("only one of several simultaneous updates succeeds", func(t *testing.T) {
+		codes := make([]int, 8)
+		var wg sync.WaitGroup
+		for i := range codes {
+			wg.Go(func() {
+				codes[i] = s.do(t, http.MethodPut, path, tokenA, map[string]any{"title": "Race", "expected_version": 2}, nil).Code
+			})
+		}
+		wg.Wait()
+
+		counts := map[int]int{}
+		for _, code := range codes {
+			counts[code]++
+		}
+		if counts[http.StatusOK] != 1 || counts[http.StatusConflict] != len(codes)-1 {
+			t.Fatalf("status counts = %v", counts)
+		}
+	})
 }

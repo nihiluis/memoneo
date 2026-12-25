@@ -1,55 +1,53 @@
 import {
-  createApiClient,
+  isVersionConflict,
   localNoteId,
-  MarkdownFileInfo,
+  type MarkdownFileInfo,
   type Note,
-  type NoteFileData,
-  type NoteInput,
 } from "@memoneo/shared"
-import { transferId, type TransferAction, type TransferNote } from "./transfer"
-import { randomUUID } from "expo-crypto"
 
-import enckey from "@/modules/enckey"
-import { getApiUrl } from "@/lib/settings/urls"
-
-import { loadNoteCache, saveNoteCache } from "./cache"
+import { loadNoteCache } from "./cache"
+import { sanitizeFileSegment } from "./fileSegment"
+import { listLocalMarkdownFiles, writeLocalNote } from "./local"
+import {
+  createNotesClient,
+  decryptRemoteNote,
+  getRemoteNotes,
+  uploadContent,
+  uploadNewFile,
+} from "./remoteNotes"
+import { decideSync } from "./syncDecision"
+import {
+  rememberSyncedNote,
+  replaceLocalContent,
+  syncExistingNote,
+  syncLocation,
+} from "./syncExistingNote"
+import { type SyncAuth, syncResult, type SyncResult } from "./syncTypes"
 import {
   getDownloadOverwriteWarning,
   getUploadOverwriteWarning,
   type SingleNoteOverwriteWarning,
 } from "./syncWarnings"
-import {
-  deleteLocalMarkdownFile,
-  listLocalMarkdownFiles,
-  writeLocalNote,
-} from "./local"
-import { md5HashText } from "./hash"
-
-export type SyncAuth = {
-  token: string
-  userId: string
-}
-
-type SyncResult = {
-  downloaded: number
-  uploaded: number
-  updatedLocal: number
-  updatedRemote: number
-}
+import { transferId, type TransferAction, type TransferNote } from "./transfer"
 
 export type SingleNoteSyncAction = "upload" | "sync"
 
-export type { SingleNoteOverwriteWarning }
+export type { SingleNoteOverwriteWarning, SyncAuth }
 
 type SingleNoteSyncOptions = {
   confirmOverwrite?: (warning: SingleNoteOverwriteWarning) => Promise<boolean>
 }
 
-export async function downloadRemoteNotes(auth: SyncAuth, selectedIds?: ReadonlySet<string>): Promise<SyncResult> {
-  const client = createApiClient(auth.token, getApiUrl(""))
-  const remoteNotes = await getRemoteNotes(client)
+export async function downloadRemoteNotes(
+  auth: SyncAuth,
+  selectedIds?: ReadonlySet<string>
+): Promise<SyncResult> {
+  const remoteNotes = await getRemoteNotes(createNotesClient(auth))
   const localFiles = await listLocalMarkdownFiles()
   const localIds = new Set(localFiles.map(file => file.metadata.id).filter(Boolean))
+  const usedLocations = new Set(
+    localFiles.map(file => locationKey(file.path, file.fileName))
+  )
   const cache = await loadNoteCache()
   let downloaded = 0
 
@@ -58,170 +56,73 @@ export async function downloadRemoteNotes(auth: SyncAuth, selectedIds?: Readonly
       continue
     }
 
-    await writeRemoteNoteToLocal(note)
-    cache[note.id] = {
-      lastMd5Hash: await md5HashText(await decryptRemoteNote(note)),
-      lastSync: note.updated_at,
-    }
+    const text = await decryptRemoteNote(note)
+    const path = note.file?.path ?? ""
+    const title = getFreeFileTitle(usedLocations, path, note.file?.title ?? note.title)
+    await writeLocalNote(note, text, { title, path, note_id: note.id })
+    usedLocations.add(locationKey(path, title))
+    await rememberSyncedNote(cache, note, text)
     downloaded += 1
   }
 
-  await saveNoteCache(cache)
-  return { downloaded, uploaded: 0, updatedLocal: 0, updatedRemote: 0 }
+  return syncResult({ downloaded })
 }
 
-export async function uploadLocalNotes(auth: SyncAuth, selectedIds?: ReadonlySet<string>): Promise<SyncResult> {
-  const client = createApiClient(auth.token, getApiUrl(""))
+export async function uploadLocalNotes(
+  auth: SyncAuth,
+  selectedIds?: ReadonlySet<string>
+): Promise<SyncResult> {
+  const client = createNotesClient(auth)
   const localFiles = await listLocalMarkdownFiles()
   const cache = await loadNoteCache()
   let uploaded = 0
 
-  for (const file of localFiles.filter(file => !file.metadata.id && (!selectedIds || selectedIds.has(transferId(file))))) {
-    const id = randomUUID()
-    const note = await localFileToNewNote(file, id, auth.userId)
-    const { data, error } = await client.upsertNotes([note])
-    if (error) {
-      throw error
+  for (const file of localFiles) {
+    if (file.metadata.id || (selectedIds && !selectedIds.has(transferId(file)))) {
+      continue
     }
 
-    const inserted = data?.[0]
-    if (!inserted) {
-      throw new Error("Unable to upload local note")
-    }
-
-    const fileData = noteFileData(file, inserted.id)
-    const { error: fileError } = await client.upsertNoteFiles([fileData])
-    if (fileError) {
-      throw fileError
-    }
-
-    await writeLocalNote(inserted, file.text, fileData)
-    cache[inserted.id] = {
-      lastMd5Hash: await md5HashText(file.text),
-      lastSync: inserted.updated_at,
-    }
+    const inserted = await uploadNewFile(client, file, auth.userId)
+    await rememberSyncedNote(cache, inserted, file.text)
     uploaded += 1
   }
 
-  await saveNoteCache(cache)
-  return { downloaded: 0, uploaded, updatedLocal: 0, updatedRemote: 0 }
+  return syncResult({ uploaded })
 }
 
-export async function syncNotes(auth: SyncAuth, selectedIds?: ReadonlySet<string>): Promise<SyncResult> {
-  const client = createApiClient(auth.token, getApiUrl(""))
-  const result: SyncResult = {
-    downloaded: 0,
-    uploaded: 0,
-    updatedLocal: 0,
-    updatedRemote: 0,
-  }
-
-  const downloadResult = await downloadRemoteNotes(auth, selectedIds)
-  result.downloaded += downloadResult.downloaded
-
-  const uploadResult = await uploadLocalNotes(auth, selectedIds)
-  result.uploaded += uploadResult.uploaded
+export async function syncNotes(
+  auth: SyncAuth,
+  selectedIds?: ReadonlySet<string>
+): Promise<SyncResult> {
+  const client = createNotesClient(auth)
+  const { downloaded } = await downloadRemoteNotes(auth, selectedIds)
+  const { uploaded } = await uploadLocalNotes(auth, selectedIds)
+  const result = syncResult({ downloaded, uploaded })
 
   const remoteNotes = await getRemoteNotes(client)
   const remoteById = new Map(remoteNotes.map(note => [note.id, note]))
   const localFiles = await listLocalMarkdownFiles()
   const cache = await loadNoteCache()
-  const localUpdatedIds = new Set<string>()
 
   for (const file of localFiles) {
     if (selectedIds && !selectedIds.has(transferId(file))) continue
-    const id = file.metadata.id
-    if (!id) {
-      continue
-    }
-
-    const remote = remoteById.get(id)
+    const remote = file.metadata.id && remoteById.get(file.metadata.id)
     if (!remote) {
       continue
     }
 
-    const localHash = await md5HashText(file.text)
-    const lastHash = cache[id]?.lastMd5Hash ?? ""
-    let hasLocalContentChange = localHash !== lastHash
+    const decision = await syncExistingNote(client, file, remote, cache)
+    const movedRemote = await syncLocation(client, file, remote)
 
-    if (!lastHash) {
-      const remoteBody = await decryptRemoteNote(remote)
-      hasLocalContentChange = localHash !== (await md5HashText(remoteBody))
-    }
-
-    const locationChanged =
-      file.fileName !== remote.file?.title || file.path !== remote.file?.path
-
-    if (hasLocalContentChange || locationChanged) {
-      const nextVersion = remote.version + (hasLocalContentChange ? 1 : 0)
-      const nextRemote = {
-        ...remote,
-        title: file.metadata.title ?? file.fileName,
-        date: file.metadata.date ?? remote.date,
-        version: nextVersion,
-      }
-
-      if (hasLocalContentChange) {
-        const encrypted = await enckey.encryptText(file.text)
-        const { data, error } = await client.updateNote(remote.id, {
-          title: nextRemote.title,
-          body: encrypted.substring(16),
-          body_iv: encrypted.substring(0, 16),
-          date: nextRemote.date,
-          version: nextVersion,
-        })
-        if (error) {
-          throw error
-        }
-        if (!data) {
-          throw new Error("Unable to update remote note")
-        }
-
-        await writeLocalNote(data, file.text, noteFileData(file, remote.id))
-        cache[id] = {
-          lastMd5Hash: localHash,
-          lastSync: data.updated_at,
-        }
-      }
-
-      if (locationChanged) {
-        const { error } = await client.upsertNoteFiles([
-          noteFileData(file, remote.id),
-        ])
-        if (error) {
-          throw error
-        }
-      }
-
-      localUpdatedIds.add(id)
+    if (decision === "conflict") {
+      result.conflicts += 1
+    } else if (decision === "download") {
+      result.updatedLocal += 1
+    } else if (decision === "upload" || movedRemote) {
       result.updatedRemote += 1
     }
   }
 
-  for (const file of localFiles) {
-    if (selectedIds && !selectedIds.has(transferId(file))) continue
-    const id = file.metadata.id
-    if (!id || localUpdatedIds.has(id)) {
-      continue
-    }
-
-    const remote = remoteById.get(id)
-    if (!remote?.file || remote.version <= (file.metadata.version ?? 0)) {
-      continue
-    }
-
-    await writeRemoteNoteToLocal(remote)
-    if (file.fileName !== remote.file.title || file.path !== remote.file.path) {
-      await deleteLocalMarkdownFile(file)
-    }
-    cache[id] = {
-      lastMd5Hash: await md5HashText(await decryptRemoteNote(remote)),
-      lastSync: remote.updated_at,
-    }
-    result.updatedLocal += 1
-  }
-
-  await saveNoteCache(cache)
   return result
 }
 
@@ -239,7 +140,7 @@ export async function syncLocalNote(
   action: SingleNoteSyncAction = "sync",
   options: SingleNoteSyncOptions = {}
 ): Promise<SyncResult> {
-  const client = createApiClient(auth.token, getApiUrl(""))
+  const client = createNotesClient(auth)
   const localFiles = await listLocalMarkdownFiles()
   const file = findLocalFileForNote(localFiles, note)
   if (!file) {
@@ -247,157 +148,55 @@ export async function syncLocalNote(
   }
 
   const cache = await loadNoteCache()
-  const remoteNotes = await getRemoteNotes(client)
   const remoteId = file.metadata.id
-  const remote = remoteId
-    ? remoteNotes.find(remoteNote => remoteNote.id === remoteId)
-    : undefined
+  const remoteNotes = await getRemoteNotes(client)
+  const remote = remoteNotes.find(remoteNote => remoteNote.id === remoteId)
 
-  if (!remoteId || !remote) {
-    const uploaded = await uploadNewLocalFile(client, file, auth.userId, remoteId)
-    cache[uploaded.id] = {
-      lastMd5Hash: await md5HashText(file.text),
-      lastSync: uploaded.updated_at,
-    }
-    await saveNoteCache(cache)
-    return { downloaded: 0, uploaded: 1, updatedLocal: 0, updatedRemote: 0 }
+  if (!remote) {
+    const uploaded = await uploadNewFile(client, file, auth.userId, remoteId)
+    await rememberSyncedNote(cache, uploaded, file.text)
+    return syncResult({ uploaded: 1 })
   }
 
-  const localHash = await md5HashText(file.text)
-  const hasLocalContentChange = await hasLocalContentChanged(
-    file,
-    remote,
-    cache[remote.id],
-    localHash
+  const cacheEntry = cache[remote.id]
+  const decision = await decideSync(file, remote, cacheEntry, () =>
+    decryptRemoteNote(remote)
   )
-  const locationChanged =
-    file.fileName !== remote.file?.title || file.path !== remote.file?.path
-  const shouldUpload =
-    action === "upload" || hasLocalContentChange || locationChanged
 
-  if (shouldUpload) {
-    const warning = getUploadOverwriteWarning(remote, file, cache[remote.id])
+  if (action === "upload" || decision === "upload" || decision === "conflict") {
+    const warning = getUploadOverwriteWarning(remote, file, cacheEntry)
     if (warning && !(await confirmOverwrite(options, warning))) {
-      return { downloaded: 0, uploaded: 0, updatedLocal: 0, updatedRemote: 0 }
+      return syncResult()
     }
 
-    const uploaded = await uploadExistingLocalFile(
-      client,
-      file,
-      remote,
-      action === "upload" || hasLocalContentChange
-    )
-    cache[uploaded.id] = {
-      lastMd5Hash: localHash,
-      lastSync: uploaded.updated_at,
+    try {
+      const uploaded = await uploadContent(client, file, remote)
+      await rememberSyncedNote(cache, uploaded, file.text)
+    } catch (error) {
+      if (!isVersionConflict(error)) throw error
+      // The user only agreed to overwrite the version we compared with.
+      throw new Error(
+        "This note was just changed on another device. Nothing was overwritten. Sync it again to use the latest version."
+      )
     }
-    await saveNoteCache(cache)
-    return { downloaded: 0, uploaded: 0, updatedLocal: 0, updatedRemote: 1 }
+    await syncLocation(client, file, remote)
+    return syncResult({ updatedRemote: 1 })
   }
 
-  if (remote.file && remote.version > (file.metadata.version ?? 0)) {
-    const warning = getDownloadOverwriteWarning(remote, file, cache[remote.id])
+  if (decision === "download") {
+    const warning = getDownloadOverwriteWarning(remote, file, cacheEntry)
     if (warning && !(await confirmOverwrite(options, warning))) {
-      return { downloaded: 0, uploaded: 0, updatedLocal: 0, updatedRemote: 0 }
+      return syncResult()
     }
-
-    await writeRemoteNoteToLocal(remote)
-    cache[remote.id] = {
-      lastMd5Hash: await md5HashText(await decryptRemoteNote(remote)),
-      lastSync: remote.updated_at,
-    }
-    await saveNoteCache(cache)
-    return { downloaded: 0, uploaded: 0, updatedLocal: 1, updatedRemote: 0 }
+  }
+  if (decision !== "none") {
+    await replaceLocalContent(file, remote, cache)
   }
 
-  return { downloaded: 0, uploaded: 0, updatedLocal: 0, updatedRemote: 0 }
-}
-
-async function getRemoteNotes(client: ReturnType<typeof createApiClient>) {
-  const { data, error } = await client.getNotes()
-  if (error) {
-    throw error
-  }
-  return data ?? []
-}
-
-async function uploadNewLocalFile(
-  client: ReturnType<typeof createApiClient>,
-  file: MarkdownFileInfo,
-  userId: string,
-  existingId?: string
-) {
-  const id = existingId ?? randomUUID()
-  const note = await localFileToNewNote(file, id, userId)
-  const { data, error } = await client.upsertNotes([note])
-  if (error) {
-    throw error
-  }
-
-  const inserted = data?.[0]
-  if (!inserted) {
-    throw new Error("Unable to upload local note")
-  }
-
-  const fileData = noteFileData(file, inserted.id)
-  const { error: fileError } = await client.upsertNoteFiles([fileData])
-  if (fileError) {
-    throw fileError
-  }
-
-  await writeLocalNote(inserted, file.text, fileData)
-  return inserted
-}
-
-async function uploadExistingLocalFile(
-  client: ReturnType<typeof createApiClient>,
-  file: MarkdownFileInfo,
-  remote: Note,
-  hasLocalContentChange: boolean
-) {
-  const fileData = noteFileData(file, remote.id)
-  let uploaded = remote
-
-  if (hasLocalContentChange) {
-    const encrypted = await enckey.encryptText(file.text)
-    const { data, error } = await client.updateNote(remote.id, {
-      title: file.metadata.title ?? file.fileName,
-      body: encrypted.substring(16),
-      body_iv: encrypted.substring(0, 16),
-      date: file.metadata.date ?? remote.date,
-      version: remote.version + 1,
-    })
-    if (error) {
-      throw error
-    }
-    if (!data) {
-      throw new Error("Unable to update remote note")
-    }
-    uploaded = data
-  }
-
-  const { error } = await client.upsertNoteFiles([fileData])
-  if (error) {
-    throw error
-  }
-
-  await writeLocalNote(uploaded, file.text, fileData)
-  return uploaded
-}
-
-async function hasLocalContentChanged(
-  file: MarkdownFileInfo,
-  remote: Note,
-  cacheEntry: { lastMd5Hash?: string } | undefined,
-  localHash: string
-) {
-  const lastHash = cacheEntry?.lastMd5Hash ?? ""
-  if (lastHash) {
-    return localHash !== lastHash
-  }
-
-  const remoteBody = await decryptRemoteNote(remote)
-  return localHash !== (await md5HashText(remoteBody))
+  const movedRemote = await syncLocation(client, file, remote)
+  return decision === "download"
+    ? syncResult({ updatedLocal: 1 })
+    : syncResult({ updatedRemote: movedRemote ? 1 : 0 })
 }
 
 function findLocalFileForNote(files: MarkdownFileInfo[], note: Note) {
@@ -416,53 +215,30 @@ async function confirmOverwrite(
   return options.confirmOverwrite ? options.confirmOverwrite(warning) : true
 }
 
-async function localFileToNewNote(
-  file: MarkdownFileInfo,
-  id: string,
-  userId: string
-): Promise<NoteInput> {
-  const title = file.metadata.title ?? file.fileName
-  const date = file.metadata.date ?? file.modifiedTime.toISOString()
-  const encrypted = await enckey.encryptText(file.text)
+function locationKey(path: string, title: string) {
+  return [...path.split("/").filter(Boolean), title]
+    .map(sanitizeFileSegment)
+    .join("/")
+}
 
-  return {
-    id,
-    body: encrypted.substring(16),
-    body_iv: encrypted.substring(0, 16),
-    title,
-    date,
-    archived: false,
-    version: 1,
-    user_id: userId,
+/** Avoids replacing the file of another note with the same folder and name. */
+function getFreeFileTitle(
+  usedLocations: ReadonlySet<string>,
+  path: string,
+  title: string
+) {
+  let free = title
+  for (let i = 2; usedLocations.has(locationKey(path, free)); i++) {
+    free = `${title} ${i}`
   }
-}
-
-async function writeRemoteNoteToLocal(note: Note) {
-  const body = await decryptRemoteNote(note)
-  await writeLocalNote(note, body, {
-    title: note.file?.title ?? note.title,
-    path: note.file?.path ?? "",
-    note_id: note.id,
-  })
-}
-
-async function decryptRemoteNote(note: Pick<Note, "body" | "body_iv">) {
-  return enckey.decryptText(note.body, note.body_iv)
-}
-
-function noteFileData(file: MarkdownFileInfo, noteId: string): NoteFileData {
-  return {
-    title: file.fileName,
-    path: file.path,
-    note_id: noteId,
-  }
+  return free
 }
 
 export async function listTransferNotes(auth: SyncAuth, action: TransferAction) {
   const { getTransferNotes } = await import("./transfer")
   const [files, remote] = await Promise.all([
     listLocalMarkdownFiles(),
-    getRemoteNotes(createApiClient(auth.token, getApiUrl(""))),
+    getRemoteNotes(createNotesClient(auth)),
   ])
   return getTransferNotes(action, files, remote)
 }

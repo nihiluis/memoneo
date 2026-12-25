@@ -211,6 +211,11 @@ const docTemplateapi = `{
                     "date": {
                         "type": "string"
                     },
+                    "expected_version": {
+                        "description": "The version this update is based on. If the note has another version the\nupdate is rejected with 409; otherwise the server increments the version\nand ignores the version field.",
+                        "minimum": 1,
+                        "type": "integer"
+                    },
                     "id": {
                         "format": "uuid",
                         "type": "string"
@@ -654,6 +659,16 @@ const docTemplateapi = `{
                             }
                         },
                         "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "The note is not at the expected version"
                     },
                     "422": {
                         "content": {

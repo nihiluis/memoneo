@@ -1,5 +1,7 @@
 import { localNoteId, type MarkdownFileInfo, type Note } from "@memoneo/shared"
 
+import type { SyncResult } from "./syncTypes"
+
 export type TransferAction = "upload" | "download" | "sync"
 export type TransferNote = {
   id: string
@@ -9,6 +11,16 @@ export type TransferNote = {
 } & ({ source: "local" } | { source: "remote"; bodyIv: string })
 export const transferId = (file: MarkdownFileInfo) =>
   file.metadata.id || localNoteId(file)
+
+export function describeSyncResult(result: SyncResult) {
+  const uploaded = result.uploaded + result.updatedRemote
+  const downloaded = result.downloaded + result.updatedLocal
+  const summary = `Completed: ${uploaded} uploaded, ${downloaded} downloaded.`
+  if (!result.conflicts) return summary
+  return result.conflicts === 1
+    ? `${summary} 1 note was edited on two devices. Your version was saved next to it as a conflict copy.`
+    : `${summary} ${result.conflicts} notes were edited on two devices. Your versions were saved next to them as conflict copies.`
+}
 
 export function getTransferNotes(
   action: TransferAction,

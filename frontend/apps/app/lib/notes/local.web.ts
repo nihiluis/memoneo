@@ -14,6 +14,8 @@ import {
   putRecord,
 } from "@/lib/web/database"
 
+import { sanitizeFileSegment as segment } from "./fileSegment"
+
 type StoredNote = {
   id: string
   text: string
@@ -22,11 +24,6 @@ type StoredNote = {
   createdAt: number
   updatedAt: number
 }
-const segment = (value: string) =>
-  value
-    .replace(/[\\/:*?"<>|]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim() || "Untitled"
 const folderPath = (path: string) =>
   path.split("/").filter(Boolean).map(segment).join("/")
 const fileId = (path: string, title: string) =>

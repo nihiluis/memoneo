@@ -28,6 +28,22 @@ export type ApiResult<T> = { data?: T; error?: Error }
 type DeletedNote = JsonResponse<operations["deleteNotes"]>[number]
 type OpenApiResult<T> = { data?: T; error?: unknown; response: Response }
 
+/** An error response from the API, as opposed to a failed connection. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message)
+    this.name = "ApiError"
+  }
+}
+
+/** The note changed on the server since the update's `expected_version`. */
+export function isVersionConflict(error: unknown) {
+  return error instanceof ApiError && error.status === 409
+}
+
 export class MemoneoApiClient {
   private readonly client
 
@@ -130,7 +146,10 @@ export class MemoneoApiClient {
       return error
     }
     const detail = typeof error === "string" ? error : JSON.stringify(error)
-    return new Error(`API request failed: ${response.status} ${response.statusText}${detail ? `: ${detail}` : ""}`)
+    return new ApiError(
+      `API request failed: ${response.status} ${response.statusText}${detail ? `: ${detail}` : ""}`,
+      response.status
+    )
   }
 }
 

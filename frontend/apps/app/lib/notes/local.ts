@@ -9,8 +9,9 @@ import {
 } from "@memoneo/shared"
 import { Directory, File, Paths } from "expo-file-system"
 
+import { DEFAULT_NOTE_FILE_NAME, sanitizeFileSegment } from "./fileSegment"
+
 const NOTES_DIR_NAME = "notes"
-const DEFAULT_NOTE_FILE_NAME = "Untitled"
 
 export function getNotesDir() {
   return new Directory(Paths.document, NOTES_DIR_NAME)
@@ -230,13 +231,6 @@ function uniqueDirectoryName(parent: Directory, name: string) {
   }
 
   return next
-}
-
-function sanitizeFileSegment(value: string | null | undefined) {
-  return (value || DEFAULT_NOTE_FILE_NAME)
-    .replace(/[\\/:*?"<>|]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
 }
 
 function joinRelativePath(base: string, segment: string) {
