@@ -48,10 +48,10 @@ describe("mergePlannerItem", () => {
       .toEqual({ item: { ...goal, title: "Launch", description: "Site" } })
   })
 
-  it("merges the place and visibility of goals without asking", () => {
+  it("merges the place of goals without asking", () => {
     const goal: Goal = { id: "1", type: "goal", title: "Publish", createdAt: "2026-01-01", completedAt: null, order: 1 }
-    expect(mergePlannerItem({ base: goal, local: { ...goal, order: 2, hidden: true }, remote: { ...goal, folderId: "a", order: 3 } }))
-      .toEqual({ item: { ...goal, folderId: "a", order: 3, hidden: true } })
+    expect(mergePlannerItem({ base: goal, local: { ...goal, title: "Launch", order: 2 }, remote: { ...goal, folderId: "a", order: 3 } }))
+      .toEqual({ item: { ...goal, title: "Launch", folderId: "a", order: 3 } })
     expect(isSamePlannerItem(goal, { ...goal, order: 2 })).toBe(false)
   })
 

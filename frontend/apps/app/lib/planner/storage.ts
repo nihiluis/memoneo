@@ -43,7 +43,7 @@ export type PlannerChange =
   | { action: "add"; draft: ItemDraft }
   /** `original` is what the editor opened with, as a sync may have changed the item since. */
   | { action: "edit"; original: PlannerItem; draft: ItemDraft }
-  | { action: "complete" | "reopen" | "hide" | "unhide" | "delete"; item: PlannerItemRef }
+  | { action: "complete" | "reopen" | "delete"; item: PlannerItemRef }
   | { action: "move"; placements: GoalPlacement[] }
   | { action: "resolve"; item: PlannerItemRef; use: "current" | "other" }
 
@@ -126,9 +126,6 @@ function changeRecord(
       return { ...record, item: { ...item, completedAt: item.completedAt ?? new Date().toISOString() } }
     case "reopen":
       return { ...record, item: { ...item, completedAt: null } }
-    case "hide":
-    case "unhide":
-      return { ...record, item: { ...item, hidden: change.action === "hide" || undefined } as PlannerItem }
     case "delete":
       // Without an account nothing can have been uploaded, so no marker is needed.
       return record.ownerId ? { ...record, deleted: true, conflict: undefined } : undefined

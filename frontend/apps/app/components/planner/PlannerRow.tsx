@@ -1,5 +1,4 @@
 import { CalendarDays, CircleCheck } from "lucide-react-native"
-import type { ReactNode } from "react"
 import { Pressable, View } from "react-native"
 
 import { Button } from "@/components/reusables/Button"
@@ -19,14 +18,12 @@ type RowProps = {
   hideDueDate?: boolean
   disabled: boolean
   editing: boolean
-  /** Shown at the end of the row. */
-  menu?: ReactNode
   onEdit: () => void
   onCancel: () => void
   onChange: (change: PlannerChange, options?: { onSuccess: () => void }) => void
 }
 
-export function PlannerRow({ item, today, hideDueDate, editing, menu, disabled, onEdit, onCancel, onChange }: RowProps) {
+export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit, onCancel, onChange }: RowProps) {
   if (editing) {
     return <PlannerItemEditor item={item} today={today} disabled={disabled} onCancel={onCancel} onChange={onChange} />
   }
@@ -66,7 +63,6 @@ export function PlannerRow({ item, today, hideDueDate, editing, menu, disabled, 
             </View>
           )}
         </Pressable>
-        {menu}
       </View>
       {item.conflict && (
         <ItemConflict item={item} today={today} conflict={item.conflict} disabled={disabled} onChange={onChange} />

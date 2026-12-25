@@ -1,13 +1,11 @@
 import { useAtom, useAtomValue } from "jotai"
-import { Eye, EyeOff, FolderPlus, Pencil } from "lucide-react-native"
+import { FolderPlus } from "lucide-react-native"
 import { useState } from "react"
 import { Pressable, View } from "react-native"
 
-import { Accordion } from "@/components/reusables/Accordion"
 import { MText } from "@/components/reusables/MText"
 import {
   getGoalTreeRows,
-  getVisibleGoals,
   moveGoal,
   parseGoalTargetId,
   type GoalPlacement,
@@ -18,9 +16,8 @@ import { useToday } from "@/lib/planner/useToday"
 import { GoalFolderForm } from "./GoalFolderForm"
 import { GoalFolderRow } from "./GoalFolderRow"
 import { GoalRow } from "./GoalRow"
-import { collapsedGoalFoldersAtom, showHiddenGoalsAtom } from "./goalViewState"
+import { collapsedGoalFoldersAtom, showCompletedGoalsAtom } from "./goalViewState"
 import { NoGoalFolderDropArea } from "./NoGoalFolderDropArea"
-import { OptionsMenu } from "./OptionsMenu"
 import { PlannerComposer } from "./PlannerComposer"
 import { PlannerRow } from "./PlannerRow"
 import type { PlannerListProps } from "./TodoList"
@@ -35,11 +32,10 @@ type GoalListProps = PlannerListProps & {
 
 export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
   const today = useToday()
-  const showHidden = useAtomValue(showHiddenGoalsAtom)
+  const showCompleted = useAtomValue(showCompletedGoalsAtom)
   const [collapsed, setCollapsed] = useAtom(collapsedGoalFoldersAtom)
   const [form, setForm] = useState<OpenForm>()
-  const rows = getGoalTreeRows(items, { collapsed, showHidden })
-  const { completed } = getVisibleGoals(items, showHidden)
+  const rows = getGoalTreeRows(items, { collapsed, today, showCompleted })
   const closeForm = () => setForm(undefined)
 
   function setFolderCollapsed(id: string, isCollapsed: boolean) {
@@ -66,32 +62,18 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
 
   function renderGoal(goal: Goal & { conflict?: PlannerConflict }) {
     const isEditing = form?.kind === "edit" && form.id === goal.id
-    const edit = () => setForm({ kind: "edit", id: goal.id })
     const row = {
-      item: goal,
       today,
       disabled: saving,
       editing: isEditing,
-      onEdit: edit,
+      onEdit: () => setForm({ kind: "edit", id: goal.id }),
       onCancel: closeForm,
       onChange,
-      menu: (
-        <OptionsMenu
-          label={`Options for ${goal.title}`}
-          disabled={saving}
-          options={[
-            { label: "Edit", icon: Pencil, onPress: edit },
-            goal.hidden
-              ? { label: "Unhide", icon: Eye, onPress: () => onChange({ action: "unhide", item: goal }) }
-              : { label: "Hide", icon: EyeOff, onPress: () => onChange({ action: "hide", item: goal }) },
-          ]}
-        />
-      ),
     }
     // Selecting text in the form must not pick the goal up.
-    return goal.completedAt !== null || isEditing
-      ? <PlannerRow key={goal.id} {...row} />
-      : <GoalRow key={goal.id} {...row} item={goal} onDrop={targetId => dropGoal(goal, targetId)} />
+    return isEditing
+      ? <PlannerRow {...row} item={goal} />
+      : <GoalRow {...row} item={goal} onDrop={targetId => dropGoal(goal, targetId)} />
   }
 
   /** The form for a new goal or folder at the top of `parentId`. */
@@ -124,7 +106,7 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
         {rows.map(row => {
           if (row.kind === "goal") {
             return (
-              <View key={row.goal.id} className={row.hidden ? "opacity-50" : undefined} style={{ paddingLeft: getIndent(row.depth) }}>
+              <View key={row.goal.id} style={{ paddingLeft: getIndent(row.depth) }}>
                 {renderGoal(row.goal)}
               </View>
             )
@@ -188,11 +170,6 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
           </Pressable>
         )}
       </View>
-      {completed.length > 0 && (
-        <Accordion title={`Achieved (${completed.length})`} titleClassName="text-sm font-semibold text-muted-foreground">
-          {completed.map(renderGoal)}
-        </Accordion>
-      )}
     </View>
   )
 }

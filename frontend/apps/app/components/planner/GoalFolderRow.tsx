@@ -1,5 +1,5 @@
 import {
-  ChevronDown, ChevronRight, Eye, EyeOff, Folder, FolderPlus, Pencil, Plus, Trash2,
+  ChevronDown, ChevronRight, Folder, FolderPlus, Pencil, Plus, Trash2,
 } from "lucide-react-native"
 import { Pressable, View } from "react-native"
 
@@ -9,7 +9,6 @@ import { MText } from "@/components/reusables/MText"
 import { Alert } from "@/lib/alert"
 import { toGoalTargetId, type GoalTreeRow } from "@/lib/planner/goalTree"
 import type { PlannerChange } from "@/lib/planner/storage"
-import { cn } from "@/lib/reusables/utils"
 import { getFolderColor } from "@/lib/theme/palette"
 import { usePalette } from "@/lib/theme/usePalette"
 
@@ -26,7 +25,7 @@ type GoalFolderRowProps = {
 }
 
 export function GoalFolderRow({ row, expanded, disabled, onToggle, onRename, onAdd, onChange }: GoalFolderRowProps) {
-  const { folder, topFolder, count, hidden } = row
+  const { folder, topFolder, openCount } = row
   const color = usePalette()[getFolderColor(topFolder.title)]
   const { ref, isHovered, landedAt } = useDropArea(toGoalTargetId({ folderId: folder.id }), "goal")
   const Chevron = expanded ? ChevronDown : ChevronRight
@@ -39,17 +38,14 @@ export function GoalFolderRow({ row, expanded, disabled, onToggle, onRename, onA
   }
 
   return (
-    <View
-      ref={ref}
-      className={cn("border-b border-border py-1", hidden && "opacity-50")}
-    >
+    <View ref={ref} className="border-b border-border py-1">
       {/* Rounded on its own, as rounding the row would bend its border. */}
       <View
         className="flex-row items-center rounded-md"
         style={isHovered ? { backgroundColor: color.tint } : undefined}
       >
         <Pressable
-          accessibilityLabel={`${folder.title}, ${count} open`}
+          accessibilityLabel={`${folder.title}, ${openCount} open`}
           accessibilityRole="button"
           aria-expanded={expanded}
           className="min-h-10 flex-1 flex-row items-center gap-1 rounded-md hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
@@ -61,7 +57,7 @@ export function GoalFolderRow({ row, expanded, disabled, onToggle, onRename, onA
               <Folder size={18} color={color.solid} fill={color.tint} />
             </LandingBounce>
             <MText className="shrink font-semibold" numberOfLines={1}>{folder.title}</MText>
-            <MText className="text-sm text-muted-foreground">{count}</MText>
+            <MText className="text-sm text-muted-foreground">{openCount}</MText>
           </View>
         </Pressable>
         <OptionsMenu
@@ -71,9 +67,6 @@ export function GoalFolderRow({ row, expanded, disabled, onToggle, onRename, onA
             { label: "Add goal", icon: Plus, onPress: () => onAdd("goal") },
             { label: "Add folder", icon: FolderPlus, onPress: () => onAdd("folder") },
             { label: "Rename", icon: Pencil, onPress: onRename },
-            folder.hidden
-              ? { label: "Unhide", icon: Eye, onPress: () => onChange({ action: "unhide", item: folder }) }
-              : { label: "Hide", icon: EyeOff, onPress: () => onChange({ action: "hide", item: folder }) },
             { label: "Delete", icon: Trash2, destructive: true, onPress: confirmDelete },
           ]}
         />
