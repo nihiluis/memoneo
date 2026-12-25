@@ -1,3 +1,4 @@
+import { toDay } from "./dates"
 import type { Goal, GoalFolder, PlannerItem } from "./items"
 
 /** Distance between goals that are placed next to each other without a gap to fit in. */
@@ -5,10 +6,8 @@ const ORDER_STEP = 1000
 
 export type GoalTreeRow<G extends Goal = Goal> = {
   depth: number
-  /** Hidden itself, or inside a hidden folder. */
-  hidden: boolean
 } & (
-  | { kind: "folder"; folder: GoalFolder; topFolder: GoalFolder; count: number }
+  | { kind: "folder"; folder: GoalFolder; topFolder: GoalFolder; openCount: number }
   | { kind: "goal"; goal: G }
 )
 
@@ -36,49 +35,42 @@ function getParent(item: Goal | GoalFolder, folders: Map<string, GoalFolder>) {
   return folders.get((item.type === "goal" ? item.folderId : item.parentId) ?? "")
 }
 
-function isHidden(item: Goal | GoalFolder, folders: Map<string, GoalFolder>): boolean {
-  if (item.hidden) return true
-  const parent = getParent(item, folders)
-  return !!parent && isHidden(parent, folders)
+/** Every goal in its order, completed ones included, so that they keep their place. */
+function getSortedGoals<T extends PlannerItem>(items: T[]) {
+  return items.filter(isGoal).sort(byOrder)
 }
 
-/** Goals that are neither hidden nor in a hidden folder, unless `showHidden` is set. */
-export function getVisibleGoals<T extends PlannerItem>(items: T[], showHidden = false) {
-  const folders = getFolders(items)
-  const goals = items.filter(isGoal).filter(goal => showHidden || !isHidden(goal, folders))
-  return {
-    open: goals.filter(goal => goal.completedAt === null).sort(byOrder),
-    completed: goals
-      .filter(goal => goal.completedAt !== null)
-      .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!)),
-  }
+/** Goals achieved today stay visible until the day is over. */
+function isVisible(goal: Goal, today: string, showCompleted: boolean) {
+  return showCompleted || goal.completedAt === null || toDay(new Date(goal.completedAt)) === today
 }
 
-/** Rows of the open goals in their folders: folders by name, followed by goals in their own order. */
+/** Rows of the goals in their folders: folders by name, followed by goals in their own order. */
 export function getGoalTreeRows<T extends PlannerItem>(
   items: T[],
-  { collapsed, showHidden }: { collapsed: ReadonlySet<string>; showHidden: boolean }
+  { collapsed, today, showCompleted }: { collapsed: ReadonlySet<string>; today: string; showCompleted: boolean }
 ) {
   const folders = getFolders(items)
-  const { open } = getVisibleGoals(items, showHidden)
+  const goals = getSortedGoals(items)
   const rows: GoalTreeRow<GoalOf<T>>[] = []
 
-  function addContent(parent: GoalFolder | undefined, topFolder: GoalFolder | undefined, depth: number, inHidden: boolean) {
+  function addContent(parent: GoalFolder | undefined, topFolder: GoalFolder | undefined, depth: number) {
     const children = [...folders.values()]
-      .filter(folder => getParent(folder, folders) === parent && (showHidden || !folder.hidden))
+      .filter(folder => getParent(folder, folders) === parent)
       .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
     for (const folder of children) {
-      const hidden = inHidden || !!folder.hidden
-      const count = open.filter(goal => getParent(goal, folders) === folder).length
-      rows.push({ kind: "folder", folder, topFolder: topFolder ?? folder, count, depth, hidden })
-      if (!collapsed.has(folder.id)) addContent(folder, topFolder ?? folder, depth + 1, hidden)
+      const openCount = goals.filter(goal => goal.completedAt === null && getParent(goal, folders) === folder).length
+      rows.push({ kind: "folder", folder, topFolder: topFolder ?? folder, openCount, depth })
+      if (!collapsed.has(folder.id)) addContent(folder, topFolder ?? folder, depth + 1)
     }
-    for (const goal of open) {
-      if (getParent(goal, folders) === parent) rows.push({ kind: "goal", goal, depth, hidden: inHidden || !!goal.hidden })
+    for (const goal of goals) {
+      if (getParent(goal, folders) === parent && isVisible(goal, today, showCompleted)) {
+        rows.push({ kind: "goal", goal, depth })
+      }
     }
   }
 
-  addContent(undefined, undefined, 0, false)
+  addContent(undefined, undefined, 0)
   return rows
 }
 
@@ -101,14 +93,14 @@ export type GoalPlacement = { id: string; folderId?: string; order: number }
 /** Finds what has to be saved to move a goal: usually just that goal, or nothing if it stays in place. */
 export function moveGoal(items: PlannerItem[], goalId: string, target: GoalTarget): GoalPlacement[] {
   const folders = getFolders(items)
-  const { open } = getVisibleGoals(items, true)
-  const goal = open.find(({ id }) => id === goalId)
-  const neighbor = "side" in target ? open.find(({ id }) => id === target.goalId) : undefined
+  const goals = getSortedGoals(items)
+  const goal = goals.find(({ id }) => id === goalId)
+  const neighbor = "side" in target ? goals.find(({ id }) => id === target.goalId) : undefined
   if (!goal || neighbor === goal || ("side" in target && !neighbor)) return []
 
   const folder = "side" in target ? getParent(neighbor!, folders) : folders.get(target.folderId)
   const folderId = folder?.id
-  const content = open.filter(item => getParent(item, folders) === folder)
+  const content = goals.filter(item => getParent(item, folders) === folder)
   const siblings = content.filter(item => item !== goal)
   const index = "side" in target ? siblings.indexOf(neighbor!) + (target.side === "after" ? 1 : 0) : 0
   if (content.indexOf(goal) === index) return []

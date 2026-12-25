@@ -1,4 +1,3 @@
-import { getVisibleGoals } from "./goalTree"
 import type { PlannerView } from "./view"
 
 type PlannerItemBase = {
@@ -18,7 +17,6 @@ export type Todo = PlannerItemBase & {
 export type Goal = PlannerItemBase & {
   type: "goal"
   folderId?: string
-  hidden?: boolean
   /** Position among the goals of a folder, lowest first. Unset until the goal is moved. */
   order?: number
 }
@@ -27,7 +25,6 @@ export type Goal = PlannerItemBase & {
 export type GoalFolder = PlannerItemBase & {
   type: "folder"
   parentId?: string
-  hidden?: boolean
 }
 
 /** Each type is stored and synced apart, but edited in the same way. */
@@ -85,7 +82,7 @@ export function getDueTodos<T extends PlannerItem>(items: T[], today: string) {
 /** Number shown next to a view, or undefined if it has none. */
 export function countOpenItems(items: PlannerItem[], view: PlannerView) {
   if (view === "stats") return undefined
-  return (view === "goal" ? getVisibleGoals(items) : getPlannerList(items, view)).open.length
+  return getPlannerList(items, view).open.length
 }
 
 export function getPlannerStats(items: PlannerItem[], year: number) {

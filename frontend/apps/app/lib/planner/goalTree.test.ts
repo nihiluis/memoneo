@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getGoalTreeRows, getVisibleGoals, moveGoal, parseGoalTargetId, toGoalTargetId, type GoalTarget } from "./goalTree"
+import { getGoalTreeRows, moveGoal, parseGoalTargetId, toGoalTargetId, type GoalTarget } from "./goalTree"
 import type { Goal, GoalFolder, PlannerItem } from "./items"
 
 const goal = (id: string, more: Partial<Goal> = {}): Goal =>
@@ -8,9 +8,9 @@ const goal = (id: string, more: Partial<Goal> = {}): Goal =>
 const folder = (id: string, more: Partial<GoalFolder> = {}): GoalFolder =>
   ({ id, type: "folder", title: id, createdAt: "2026-01-01", completedAt: null, ...more })
 
-function list(items: PlannerItem[], { showHidden = false, collapsed = [] as string[] } = {}) {
-  return getGoalTreeRows(items, { showHidden, collapsed: new Set(collapsed) }).map(row =>
-    "  ".repeat(row.depth) + (row.kind === "goal" ? row.goal.id : `${row.folder.id}/${row.count}`) + (row.hidden ? " hidden" : "")
+function list(items: PlannerItem[], { showCompleted = false, collapsed = [] as string[] } = {}) {
+  return getGoalTreeRows(items, { showCompleted, today: "2026-12-25", collapsed: new Set(collapsed) }).map(row =>
+    "  ".repeat(row.depth) + (row.kind === "goal" ? row.goal.id : `${row.folder.id}/${row.openCount}`)
   )
 }
 function move(items: PlannerItem[], id: string, target: GoalTarget) {
@@ -20,10 +20,10 @@ function move(items: PlannerItem[], id: string, target: GoalTarget) {
 
 describe("goal tree", () => {
   const items = [
-    folder("Work"), folder("2027", { parentId: "Work" }), folder("Home", { hidden: true }),
-    goal("publish", { folderId: "2027" }), goal("paint", { folderId: "Home" }),
+    folder("Work"), folder("2027", { parentId: "Work" }),
+    goal("publish", { folderId: "2027" }),
     goal("old"), goal("new", { createdAt: "2026-02-01" }), goal("lost", { folderId: "deleted", createdAt: "2025-01-01" }),
-    goal("secret", { folderId: "Work", hidden: true }), goal("done", { folderId: "Home", completedAt: "2026-03-01" }),
+    goal("done", { folderId: "2027", createdAt: "2026-03-01", completedAt: new Date(2026, 11, 24, 23, 59).toISOString() }),
   ]
 
   it("lists folders before goals, and goals of missing folders at the top level", () => {
@@ -31,12 +31,16 @@ describe("goal tree", () => {
     expect(list(items, { collapsed: ["Work"] })).toEqual(["Work/0", "new", "old", "lost"])
   })
 
-  it("shows hidden items and the content of hidden folders on request", () => {
-    expect(list(items, { showHidden: true })).toEqual([
-      "Home/1 hidden", "  paint hidden", "Work/1", "  2027/1", "    publish", "  secret hidden", "new", "old", "lost",
-    ])
-    expect(getVisibleGoals(items).completed).toEqual([])
-    expect(getVisibleGoals(items, true).completed.map(({ id }) => id)).toEqual(["done"])
+  it("shows goals completed on earlier days on request, in their place", () => {
+    expect(list(items, { showCompleted: true }))
+      .toEqual(["Work/0", "  2027/1", "    done", "    publish", "new", "old", "lost"])
+  })
+
+  it("keeps goals completed today in place without counting them", () => {
+    const achieved = items.map(item =>
+      item.id === "publish" || item.id === "old" ? { ...item, completedAt: new Date(2026, 11, 25, 0, 1).toISOString() } : item
+    )
+    expect(list(achieved)).toEqual(["Work/0", "  2027/0", "    publish", "new", "old", "lost"])
   })
 
   it("moves a goal by changing only that goal", () => {

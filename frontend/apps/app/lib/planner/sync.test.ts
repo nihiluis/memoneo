@@ -128,20 +128,17 @@ describe("planner sync", () => {
     await savePlannerChange({ action: "add", draft: { type: "folder", title: "2027", parentId: work.id } })
     const year = await find("2027")
     await savePlannerChange({ action: "add", draft: { type: "goal", title: "Publish", folderId: year.id } })
-    await savePlannerChange({ action: "hide", item: work })
     await sync()
 
     on("laptop"); await sync()
-    expect(await find("Work")).toMatchObject({ type: "folder", hidden: true })
+    expect(await find("Work")).toMatchObject({ type: "folder" })
     expect(await find("Publish")).toMatchObject({ folderId: year.id })
     await savePlannerChange({ action: "move", placements: [{ id: (await find("Publish")).id, folderId: year.id, order: 5 }] })
     await savePlannerChange({ action: "delete", item: year })
-    await savePlannerChange({ action: "unhide", item: work })
     await sync()
 
     on("phone"); await sync()
     expect(await find("2027")).toBeUndefined()
-    expect((await find("Work"))).not.toHaveProperty("hidden")
     expect(await find("Publish")).toMatchObject({ folderId: work.id, order: 5 })
   })
 

@@ -1,7 +1,7 @@
 import type { Goal, GoalFolder, PlannerConflict, PlannerItem, PlannerItemType } from "./items"
 
 type Field = keyof PlannerConflict
-type QuietField = "folderId" | "parentId" | "hidden" | "order"
+type QuietField = "folderId" | "parentId" | "order"
 
 const FIELDS: Record<PlannerItemType, readonly Field[]> = {
   todo: ["title", "description", "dueDate", "completedAt"],
@@ -12,8 +12,8 @@ const FIELDS: Record<PlannerItemType, readonly Field[]> = {
 /** Fields that are not worth asking about: when both sides changed one, the remote value is used. */
 const QUIET_FIELDS: Record<PlannerItemType, readonly QuietField[]> = {
   todo: [],
-  goal: ["folderId", "hidden", "order"],
-  folder: ["parentId", "hidden"],
+  goal: ["folderId", "order"],
+  folder: ["parentId"],
 }
 
 /** A deleted item, or one that never existed, is `null`. */
@@ -79,7 +79,7 @@ export function applyPlannerConflict(item: PlannerItem, conflict: PlannerConflic
 }
 
 function getValue<F extends Field | QuietField>(item: PlannerItem, field: F) {
-  type Values = PlannerConflict & Pick<Goal, "folderId" | "hidden" | "order"> & Pick<GoalFolder, "parentId">
+  type Values = PlannerConflict & Pick<Goal, "folderId" | "order"> & Pick<GoalFolder, "parentId">
   return (item as Values)[field] ?? null
 }
 

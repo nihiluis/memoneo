@@ -73,7 +73,7 @@ describe("PlannerScreen", () => {
     await fireEvent.press(screen.getByText("Save"))
     await screen.findByText("Put the site online")
     await fireEvent.press(screen.getByLabelText("Mark achieved Publish the portfolio"))
-    await screen.findByText("Achieved (1)")
+    await screen.findByText("Achieved today")
 
     await screen.unmount()
     const reloaded = await renderPlanner()
@@ -85,7 +85,6 @@ describe("PlannerScreen", () => {
     expect(reloaded.getByText("Draft the About page")).toBeTruthy()
 
     await fireEvent.press(reloaded.getByText("Goals"))
-    await fireEvent.press(reloaded.getByText("Achieved (1)"))
     await fireEvent.press(reloaded.getByLabelText("Reopen Publish the portfolio"))
     await reloaded.findByLabelText("Mark achieved Publish the portfolio")
     await fireEvent.press(reloaded.getByText("Stats"))
@@ -130,10 +129,10 @@ describe("PlannerScreen", () => {
     values.set("notes-cache", "{}")
   })
 
-  it("keeps goals in folders, and hides and shows them", async () => {
+  it("keeps goals in folders, and shows completed ones on request", async () => {
     values.clear()
     view = "goal"
-    const screen = await renderPlanner()
+    let screen = await renderPlanner()
     await fireEvent.press(await screen.findByLabelText("Add folder"))
     await fireEvent.changeText(screen.getByLabelText("Folder name"), "Work")
     await fireEvent(screen.getByLabelText("Folder name"), "submitEditing")
@@ -148,11 +147,19 @@ describe("PlannerScreen", () => {
     await fireEvent.press(screen.getByLabelText("Work, 1 open"))
     expect(screen.getByLabelText("Edit Publish")).toBeTruthy()
 
-    await fireEvent.press(screen.getByLabelText("Options for folder Work"))
-    await fireEvent.press(screen.getByText("Hide"))
-    await screen.findByText("No open goals.")
+    await fireEvent.press(screen.getByLabelText("Mark achieved Publish"))
+    await screen.findByLabelText("Work, 0 open")
+    expect(screen.getByText("Achieved today")).toBeTruthy()
+    await screen.unmount()
+
+    const [key, record] = [...values].find(([, value]) => value.includes("Publish"))!
+    const { item, ...rest } = JSON.parse(record)
+    values.set(key, JSON.stringify({ ...rest, item: { ...item, completedAt: "2020-01-01T12:00:00.000Z" } }))
+    screen = await renderPlanner()
+    await screen.findByLabelText("Work, 0 open")
+    expect(screen.queryByLabelText("Edit Publish")).toBeNull()
     await fireEvent.press(screen.getByLabelText("Goal view options"))
-    await fireEvent.press(screen.getByText("Show hidden items"))
+    await fireEvent.press(screen.getByText("Show completed"))
     expect(screen.getByLabelText("Edit Publish")).toBeTruthy()
 
     await fireEvent.press(screen.getByLabelText("Options for folder Work"))

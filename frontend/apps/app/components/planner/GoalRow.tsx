@@ -18,7 +18,7 @@ type GoalRowProps = ComponentProps<typeof PlannerRow> & {
   onDrop: (targetId: string) => Promise<void>
 }
 
-/** An open goal, which can be dragged to another place or into a folder. */
+/** A goal, which can be dragged to another place or into a folder. */
 export function GoalRow({ item, onDrop, onEdit, onChange, ...props }: GoalRowProps) {
   const held = useAtomValue(dragItemAtom)
   const isHeld = held?.kind === "goal" && held.goal.id === item.id

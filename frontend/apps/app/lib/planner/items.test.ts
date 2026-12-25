@@ -33,7 +33,7 @@ describe("planner items", () => {
     expect(upcoming.map(({ id }) => id)).toEqual(["tomorrow", "later"])
     expect(undated.map(({ id }) => id)).toEqual(["someday"])
     expect(countOpenItems(items, "todo")).toBe(6)
-    expect(countOpenItems([...items, { ...item, id: "secret", hidden: true }], "goal")).toBe(1)
+    expect(countOpenItems(items, "goal")).toBe(1)
   })
 
   it("groups current-year completions by local month and excludes reopened items and prior years", () => {

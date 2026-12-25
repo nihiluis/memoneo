@@ -1,18 +1,18 @@
 import { useAtom } from "jotai"
 import { Eye, EyeOff } from "lucide-react-native"
 
-import { showHiddenGoalsAtom } from "./goalViewState"
+import { showCompletedGoalsAtom } from "./goalViewState"
 import { OptionsMenu } from "./OptionsMenu"
 
 export function GoalViewMenu() {
-  const [showHidden, setShowHidden] = useAtom(showHiddenGoalsAtom)
+  const [showCompleted, setShowCompleted] = useAtom(showCompletedGoalsAtom)
   return (
     <OptionsMenu
       label="Goal view options"
       options={[{
-        label: showHidden ? "Don’t show hidden items" : "Show hidden items",
-        icon: showHidden ? EyeOff : Eye,
-        onPress: () => setShowHidden(!showHidden),
+        label: showCompleted ? "Hide completed" : "Show completed",
+        icon: showCompleted ? EyeOff : Eye,
+        onPress: () => setShowCompleted(!showCompleted),
       }]}
     />
   )
