@@ -7,6 +7,7 @@ import { MText } from "@/components/reusables/MText"
 import { formatCompletionDate, formatDueDate } from "@/lib/planner/dates"
 import type { PlannerConflict, PlannerEntry } from "@/lib/planner/items"
 import type { PlannerChange } from "@/lib/planner/storage"
+import { cn } from "@/lib/reusables/utils"
 
 import { PlannerCheckbox } from "./PlannerCheckbox"
 import { PlannerItemEditor } from "./PlannerItemEditor"
@@ -51,9 +52,9 @@ export function PlannerRow({ item, today, hideDueDate, editing, menu, disabled, 
           disabled={disabled}
           onPress={onEdit}
         >
-          <MText className={completed ? "text-muted-foreground line-through" : ""}>{item.title}</MText>
+          <MText className={cn("web:select-none", completed && "text-muted-foreground line-through")}>{item.title}</MText>
           {item.description && (
-            <MText className="text-sm text-muted-foreground" numberOfLines={2}>{item.description}</MText>
+            <MText className="text-sm text-muted-foreground web:select-none" numberOfLines={2}>{item.description}</MText>
           )}
           {dueDate && !hideDueDate && <DueDate day={dueDate} today={today} overdue={!completed && dueDate < today} />}
           {item.completedAt !== null && (
