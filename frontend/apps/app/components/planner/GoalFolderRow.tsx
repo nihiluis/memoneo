@@ -41,38 +41,43 @@ export function GoalFolderRow({ row, expanded, disabled, onToggle, onRename, onA
   return (
     <View
       ref={ref}
-      className={cn("flex-row items-center border-b border-border py-1", hidden && "opacity-50")}
-      style={isHovered ? { backgroundColor: color.tint } : undefined}
+      className={cn("border-b border-border py-1", hidden && "opacity-50")}
     >
-      <Pressable
-        accessibilityLabel={`${folder.title}, ${count} open`}
-        accessibilityRole="button"
-        aria-expanded={expanded}
-        className="min-h-10 flex-1 flex-row items-center gap-1 rounded-md hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
-        onPress={onToggle}
+      {/* Rounded on its own, as rounding the row would bend its border. */}
+      <View
+        className="flex-row items-center rounded-md"
+        style={isHovered ? { backgroundColor: color.tint } : undefined}
       >
-        <View className="w-10 items-center"><Chevron size={18} color="#a1a1aa" /></View>
-        <View className="flex-1 flex-row items-center gap-2.5 px-2">
-          <LandingBounce landedAt={landedAt}>
-            <Folder size={18} color={color.solid} fill={color.tint} />
-          </LandingBounce>
-          <MText className="shrink font-semibold" numberOfLines={1}>{folder.title}</MText>
-          <MText className="text-sm text-muted-foreground">{count}</MText>
-        </View>
-      </Pressable>
-      <OptionsMenu
-        label={`Options for folder ${folder.title}`}
-        disabled={disabled}
-        options={[
-          { label: "Add goal", icon: Plus, onPress: () => onAdd("goal") },
-          { label: "Add folder", icon: FolderPlus, onPress: () => onAdd("folder") },
-          { label: "Rename", icon: Pencil, onPress: onRename },
-          folder.hidden
-            ? { label: "Unhide", icon: Eye, onPress: () => onChange({ action: "unhide", item: folder }) }
-            : { label: "Hide", icon: EyeOff, onPress: () => onChange({ action: "hide", item: folder }) },
-          { label: "Delete", icon: Trash2, destructive: true, onPress: confirmDelete },
-        ]}
-      />
+        <Pressable
+          accessibilityLabel={`${folder.title}, ${count} open`}
+          accessibilityRole="button"
+          aria-expanded={expanded}
+          className="min-h-10 flex-1 flex-row items-center gap-1 rounded-md hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
+          onPress={onToggle}
+        >
+          <View className="w-10 items-center"><Chevron size={18} color="#a1a1aa" /></View>
+          <View className="flex-1 flex-row items-center gap-2.5 px-2">
+            <LandingBounce landedAt={landedAt}>
+              <Folder size={18} color={color.solid} fill={color.tint} />
+            </LandingBounce>
+            <MText className="shrink font-semibold" numberOfLines={1}>{folder.title}</MText>
+            <MText className="text-sm text-muted-foreground">{count}</MText>
+          </View>
+        </Pressable>
+        <OptionsMenu
+          label={`Options for folder ${folder.title}`}
+          disabled={disabled}
+          options={[
+            { label: "Add goal", icon: Plus, onPress: () => onAdd("goal") },
+            { label: "Add folder", icon: FolderPlus, onPress: () => onAdd("folder") },
+            { label: "Rename", icon: Pencil, onPress: onRename },
+            folder.hidden
+              ? { label: "Unhide", icon: Eye, onPress: () => onChange({ action: "unhide", item: folder }) }
+              : { label: "Hide", icon: EyeOff, onPress: () => onChange({ action: "hide", item: folder }) },
+            { label: "Delete", icon: Trash2, destructive: true, onPress: confirmDelete },
+          ]}
+        />
+      </View>
     </View>
   )
 }
