@@ -5,6 +5,7 @@ min_version = "2025.1.0"
 go = "1.27.5"
 node = "24"
 pnpm = "10.27.0"
+air = "1.68.0" # Reloads the Go services in development
 java = "temurin-17" # Android builds, same as the release workflow
 
 [tasks.setup]
@@ -25,17 +26,17 @@ description = "Run backend, transcribe and web app together"
 depends = ["dev:backend", "dev:transcribe", "dev:web"]
 
 [tasks."dev:backend"]
-description = "Run auth and notes on :8080 (needs backend/.env, runs migrations on its database)"
+description = "Run auth and notes on :8080, reloading on changes (needs backend/.env, runs migrations on its database)"
 dir = "{{config_root}}/backend"
 # Takes precedence over backend/.env, so the web app on :8081 passes CORS.
 env = { ALLOW_ORIGINS = "http://localhost:8081|http://localhost:8080" }
-run = "go run ./cmd/memoneo"
+run = "air"
 
 [tasks."dev:transcribe"]
-description = "Run transcription on :8075 (needs ffmpeg)"
+description = "Run transcription on :8075, reloading on changes (needs ffmpeg)"
 depends = ["models"]
 dir = "{{config_root}}/backend/transcribe"
-run = "go run ."
+run = "air"
 
 [tasks."dev:web"]
 description = "Run the web app on :8081 against the local services"
