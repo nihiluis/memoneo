@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manual Testing"
+  short_description: "Test Memoneo locally with a ready-made user"
+  default_prompt: "Use $manual-testing to start the local test stack, sign in as the test user and verify the requested behavior."
