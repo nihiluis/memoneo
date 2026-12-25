@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useColorScheme } from "@/hooks/useColorScheme"
 import { useThemeColor } from "@/hooks/useThemeColor"
 import { Alert } from "@/lib/alert"
+import type { PaletteName } from "@/lib/theme/palette"
 import {
   MarkdownDecorator,
   type MarkdownDecoratorRef,
@@ -70,6 +71,7 @@ function hasNativeFormatting() {
 }
 
 type NoteEditorBodyProps = {
+  color?: PaletteName
   defaultBody: string
   noteId: string
   onBodyChange: (body: string) => void
@@ -82,13 +84,14 @@ function areNoteEditorBodyPropsEqual(
   const defaultBodyEq = prev.defaultBody === next.defaultBody
   const noteIdEq = prev.noteId === next.noteId
   const onBodyChangeEq = prev.onBodyChange === next.onBodyChange
-  if (defaultBodyEq && noteIdEq && onBodyChangeEq) {
+  if (defaultBodyEq && noteIdEq && onBodyChangeEq && prev.color === next.color) {
     return true
   }
   return false
 }
 
 function NoteEditorBodyComponent({
+  color = "blue",
   defaultBody,
   noteId,
   onBodyChange,
@@ -277,6 +280,7 @@ function NoteEditorBodyComponent({
           />
         </MarkdownDecorator>
         <MarkdownToolbar
+          color={color}
           formats={formats}
           bottomInset={insets.bottom}
           onLayout={handleToolbarLayout}

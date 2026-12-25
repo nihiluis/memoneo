@@ -1,12 +1,20 @@
-import { useEffect } from "react"
+import { type CSSProperties, useEffect } from "react"
 import type { Note } from "@memoneo/shared"
-import { Menu, Save } from "lucide-react-native"
-import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native"
-import { MText } from "@/components/reusables/MText"
+import { FileText, Folder, Menu } from "lucide-react-native"
+import { Platform, Pressable, TextInput, useWindowDimensions, View } from "react-native"
+
 import { useAppDrawer } from "@/components/navigation/AppDrawer"
-import { useColorScheme } from "@/hooks/useColorScheme"
+import { MText } from "@/components/reusables/MText"
+import { ChunkButton } from "@/components/ui/ChunkButton"
+import type { PaletteName } from "@/lib/theme/palette"
+import { usePalette } from "@/lib/theme/usePalette"
+
+import { EDITOR_GUTTER } from "./editorGutter"
 
 type NoteHeaderProps = {
+  color: PaletteName
+  /** Path of the note's folder, empty when it is in none. */
+  folder: string
   note: Note | null
   title: string
   onChangeTitle: (title: string) => void
@@ -16,6 +24,8 @@ type NoteHeaderProps = {
 }
 
 export function NoteHeader({
+  color,
+  folder,
   note,
   title,
   onChangeTitle,
@@ -23,109 +33,96 @@ export function NoteHeader({
   hasUnsavedChanges,
   saveDisabled = false,
 }: NoteHeaderProps) {
+  const canSave = hasUnsavedChanges && !saveDisabled
   useEffect(() => {
     if (Platform.OS !== "web") return
     const save = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault()
-        if (!saveDisabled) onSave()
+        if (canSave) onSave()
       }
     }
     window.addEventListener("keydown", save)
     return () => window.removeEventListener("keydown", save)
-  }, [onSave, saveDisabled])
+  }, [canSave, onSave])
   const { openDrawer } = useAppDrawer()
-  const { colorScheme } = useColorScheme()
-  const saveColor = saveDisabled ? "#52525b" : "#a1a1aa"
-  const cursorColor = "#94a3b8"
-  const selectionColor =
-    colorScheme === "dark"
-      ? "rgba(51, 65, 85, 0.72)"
-      : "rgba(148, 163, 184, 0.36)"
+  const { width } = useWindowDimensions()
+  const { solid, tint, text } = usePalette()[color]
+  const isWide = Platform.OS === "web" && width >= 760
+
+  const titleInput = (
+    <TextInput
+      accessibilityLabel="Note title"
+      autoComplete="off"
+      autoCorrect={false}
+      className={`min-w-0 p-0 text-foreground web:outline-none ${
+        isWide ? "text-[38px] font-extrabold leading-[46px] tracking-tight" : "flex-1 text-2xl font-bold"
+      }`}
+      style={{ flexShrink: 1 }}
+      editable={!!note}
+      onChangeText={onChangeTitle}
+      placeholder="Untitled"
+      placeholderTextColor="#8b8b97"
+      cursorColor={solid}
+      selectionColor={`${solid}55`}
+      selectionHandleColor={solid}
+      spellCheck={false}
+      value={title}
+    />
+  )
 
   return (
-    <View
-      className="h-14 flex-row items-center border-b border-border bg-background px-4"
-      style={styles.header}
-    >
-      <Pressable
-        accessibilityLabel="Open navigation"
-        accessibilityRole="button"
-        className="mr-3 h-10 w-10 items-center justify-center rounded-md hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
-        onPress={openDrawer}
-      >
-        <Menu size={24} color="#a1a1aa" />
-      </Pressable>
-      <TextInput
-        autoComplete="off"
-        autoCorrect={false}
-        className="min-w-0 flex-1 p-0 text-2xl font-semibold text-foreground web:outline-none"
-        style={{ flexShrink: 1 }}
-        editable={!!note}
-        onChangeText={onChangeTitle}
-        placeholder="Untitled"
-        placeholderTextColor="#71717a"
-        cursorColor={cursorColor}
-        selectionColor={selectionColor}
-        selectionHandleColor={cursorColor}
-        spellCheck={false}
-        value={title}
-      />
-      <View
-        accessibilityLabel={hasUnsavedChanges ? "Unsaved changes" : "Saved"}
-        accessibilityLiveRegion="polite"
-        accessibilityRole="image"
-        accessible
-        className="ml-3 h-2 w-2 rounded-full"
-        pointerEvents="none"
-        style={{
-          backgroundColor: hasUnsavedChanges ? "#3b82f6" : "transparent",
-        }}
-      />
-      <Pressable
-        accessibilityLabel="Save note"
-        accessibilityRole="button"
-        className={[
-          "ml-2 h-10 flex-row items-center justify-center gap-1.5 rounded-md px-3",
-          !saveDisabled && "hover:bg-accent focus:bg-accent web:cursor-pointer",
-        ].filter(Boolean).join(" ")}
-        disabled={saveDisabled}
-        hitSlop={8}
-        onPress={() => onSave()}
-        style={({ pressed }) => [
-          styles.saveButton,
-          saveDisabled && styles.saveButtonDisabled,
-          pressed && !saveDisabled && styles.saveButtonPressed,
-        ]}
-      >
-        <Save size={20} color={saveColor} />
-        <MText
-          className={[
-            "text-sm font-medium",
-            saveDisabled ? "text-muted-foreground/50" : "text-muted-foreground",
-          ].join(" ")}
+    <View className="z-[2] bg-background">
+      <View className="h-16 flex-row items-center gap-2 px-3.5">
+        <Pressable
+          accessibilityLabel="Open navigation"
+          accessibilityRole="button"
+          className="h-10 w-10 items-center justify-center rounded-xl hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
+          onPress={openDrawer}
         >
-          Save
-        </MText>
-      </Pressable>
+          <Menu size={22} color="#8b8b97" />
+        </Pressable>
+        {isWide ? (
+          <View className="min-w-0 flex-1 flex-row">
+            {note && (
+              <View className="max-w-full flex-row items-center gap-1.5 rounded-[9px] px-2.5 py-1.5" style={{ backgroundColor: tint }}>
+                {folder ? <Folder size={15} color={text} /> : <FileText size={15} color={text} />}
+                <MText className="shrink text-sm font-semibold" numberOfLines={1} style={{ color: text }}>
+                  {folder ? folder.split("/").join(" / ") : "No folder"}
+                </MText>
+              </View>
+            )}
+          </View>
+        ) : (
+          titleInput
+        )}
+        {note && (
+          <View accessibilityLiveRegion="polite">
+            {hasUnsavedChanges ? (
+              <ChunkButton
+                accessibilityLabel="Save note"
+                className="h-[38px] px-4"
+                color={color}
+                disabled={saveDisabled}
+                hitSlop={8}
+                onPress={onSave}
+              >
+                <MText className="text-sm font-bold text-white">Save</MText>
+              </ChunkButton>
+            ) : (
+              <View className="h-[38px] justify-center rounded-[13px] bg-zinc-500/10 px-3.5">
+                <MText className="text-sm font-semibold text-muted-foreground">Saved</MText>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+      {isWide && note && (
+        // The body's textarea uses the same CSS padding, which React Native styles cannot express.
+        <div style={{ boxSizing: "border-box", display: "flex", flexDirection: "column", padding: `14px ${EDITOR_GUTTER} 6px` } as CSSProperties}>
+          {titleInput}
+        </div>
+      )}
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  header: {
-    elevation: 2,
-    position: "relative",
-    zIndex: 2,
-  },
-  saveButton: {
-    transform: [{ scale: 1 }],
-  },
-  saveButtonDisabled: {
-    opacity: 0.4,
-  },
-  saveButtonPressed: {
-    backgroundColor: "#27272a",
-    transform: [{ scale: 0.96 }],
-  },
-})

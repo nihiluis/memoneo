@@ -23,6 +23,9 @@ import type {
   MarkdownFormats,
 } from "@/modules/markdown-editor"
 
+import type { PaletteName } from "@/lib/theme/palette"
+
+import { RecordingTimer } from "./RecordingTimer"
 import { ToolbarButton } from "./ToolbarButton"
 import { MARKDOWN_TOOLBAR_GAP } from "./editorInsets"
 import type { DictationStatus } from "./useDictation"
@@ -32,6 +35,7 @@ const HEADING_ICONS = [Heading, Heading1, Heading2, Heading3]
 type MarkdownToolbarProps = {
   formats: MarkdownFormats
   bottomInset: number
+  color: PaletteName
   onLayout?: (event: LayoutChangeEvent) => void
   onToggleFormat: (format: MarkdownFormat) => void
   /** Hides the dictation button when false. */
@@ -44,6 +48,7 @@ type MarkdownToolbarProps = {
 export function MarkdownToolbar({
   formats,
   bottomInset,
+  color,
   onLayout,
   onToggleFormat,
   canDictate,
@@ -82,14 +87,15 @@ export function MarkdownToolbar({
       pointerEvents="box-none"
       style={[styles.toolbar, { bottom: bottomInset + MARKDOWN_TOOLBAR_GAP }]}
     >
-      <View className="flex-row items-center justify-center gap-1 rounded-full border border-border bg-muted px-4 py-2">
+      <View className="flex-row items-center justify-center gap-1 rounded-[18px] border border-border bg-background px-2 py-2" style={styles.bar}>
         {buttons.map(({ format, label, Icon, active }) => (
           <ToolbarButton
             key={format}
             accessibilityLabel={label}
             active={active}
+            color={color}
             onPress={() => onToggleFormat(format)}>
-            <Icon size={18} color={active ? "#f8fafc" : "#a1a1aa"} />
+            <Icon size={18} color={active ? "#ffffff" : "#8b8b97"} />
           </ToolbarButton>
         ))}
         {canDictate && (
@@ -98,23 +104,26 @@ export function MarkdownToolbar({
             {dictationStatus !== "idle" && (
               <ToolbarButton
                 accessibilityLabel="Cancel dictation"
+                color={color}
                 onPress={onCancelDictation}>
-                <X size={18} color="#a1a1aa" />
+                <X size={18} color="#8b8b97" />
               </ToolbarButton>
             )}
+            {dictationStatus === "recording" && <RecordingTimer />}
             <ToolbarButton
               accessibilityLabel={
                 dictationStatus === "recording" ? "Stop dictation" : "Dictate"
               }
               active={dictationStatus === "recording"}
+              color="red"
               disabled={dictationStatus === "transcribing"}
               onPress={onDictate}>
               {dictationStatus === "transcribing" ? (
-                <ActivityIndicator size="small" color="#a1a1aa" />
+                <ActivityIndicator size="small" color="#8b8b97" />
               ) : dictationStatus === "recording" ? (
-                <Square size={16} color="#ef4444" fill="#ef4444" />
+                <Square size={14} color="#ffffff" fill="#ffffff" />
               ) : (
-                <Mic size={18} color="#a1a1aa" />
+                <Mic size={18} color="#8b8b97" />
               )}
             </ToolbarButton>
           </>
@@ -125,6 +134,9 @@ export function MarkdownToolbar({
 }
 
 const styles = StyleSheet.create({
+  bar: {
+    boxShadow: "0px 10px 30px rgba(0, 0, 0, 0.13)",
+  },
   toolbar: {
     position: "absolute",
     right: 0,

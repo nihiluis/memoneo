@@ -16,7 +16,8 @@ export function SettingsDrawerAction() {
 
   return (
     <DrawerAction
-      icon={<Settings size={32} color="#a1a1aa" />}
+      iconOnly
+      icon={<Settings size={18} color="#8b8b97" />}
       label="Settings"
       onPress={openSettings}
     />

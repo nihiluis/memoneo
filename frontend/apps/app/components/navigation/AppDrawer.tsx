@@ -15,8 +15,11 @@ import {
   Platform,
   StyleSheet,
   useWindowDimensions,
+  View,
 } from "react-native"
 import { Drawer } from "react-native-drawer-layout"
+import { DragLayer } from "@/components/drag/DragLayer"
+import { THEME_COLORS } from "@/constants/theme"
 import { useColorScheme } from "@/hooks/useColorScheme"
 
 import { authAtom, tokenAtom } from "@/lib/auth/state"
@@ -213,66 +216,73 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
     <AppDrawerContext.Provider
       value={{ closeDrawer, drawerOpen: permanent || drawerOpen, openDrawer, permanent }}
     >
-      <Drawer
-        configureGestureHandler={gesture =>
-          gesture.activeOffsetX([-10, 10]).failOffsetY([-12, 12])
-        }
-        drawerPosition="left"
-        drawerStyle={[
-          styles.drawer,
-          {
-            width: Math.min(340, width * 0.86),
-            backgroundColor: isDarkColorScheme ? "#09090b" : "#ffffff",
-          },
-        ]}
-        drawerType={permanent ? "permanent" : "front"}
-        onClose={closeDrawer}
-        onOpen={() => setDrawerOpen(true)}
-        open={drawerOpen}
-        overlayStyle={styles.drawerOverlay}
-        renderDrawerContent={() => (
-          <DrawerContent onOpenNoteOptions={openNoteOptions} />
-        )}
-        swipeEdgeWidth={WINDOW_WIDTH}
-        swipeEnabled={Platform.OS !== "web"}
-      >
-        {children}
-      </Drawer>
-
-      {Platform.OS === "web" ? (
-        <WebNoteOptionsDialog
-          note={optionsNote}
-          onClose={closeNoteOptions}
-          isAuthenticated={auth.isAuthenticated}
-          isDeleting={deleteNoteMutation.isPending}
-          isSyncing={singleNoteSyncMutation.isPending}
-          lastSync={lastSync}
-          onDelete={confirmDeleteNote}
-          onSync={syncSingleNote}
-        />
-      ) : (
-        <BottomSheetModal
-          backdropComponent={renderBackdrop}
-          backgroundStyle={styles.sheetBackground}
-          handleIndicatorStyle={styles.sheetHandle}
-          ref={noteOptionsSheetRef}
-          snapPoints={["64%"]}
+      <DragLayer>
+        <Drawer
+          configureGestureHandler={gesture =>
+            gesture.activeOffsetX([-10, 10]).failOffsetY([-12, 12])
+          }
+          drawerPosition="left"
+          drawerStyle={[
+            styles.drawer,
+            {
+              width: Math.min(340, width * 0.86),
+              backgroundColor: THEME_COLORS[isDarkColorScheme ? "dark" : "light"].sidebar,
+              borderRightWidth: 0,
+            },
+          ]}
+          drawerType={permanent ? "permanent" : "front"}
+          onClose={closeDrawer}
+          onOpen={() => setDrawerOpen(true)}
+          open={drawerOpen}
+          overlayStyle={styles.drawerOverlay}
+          renderDrawerContent={() => (
+            <DrawerContent onOpenNoteOptions={openNoteOptions} />
+          )}
+          swipeEdgeWidth={WINDOW_WIDTH}
+          swipeEnabled={Platform.OS !== "web"}
         >
-          <BottomSheetView style={styles.flex}>
-            {optionsNote && (
-              <NoteOptionsSheet
-                isAuthenticated={auth.isAuthenticated}
-                isDeleting={deleteNoteMutation.isPending}
-                isSyncing={singleNoteSyncMutation.isPending}
-                lastSync={lastSync}
-                note={optionsNote}
-                onDelete={confirmDeleteNote}
-                onSync={syncSingleNote}
-              />
-            )}
-          </BottomSheetView>
-        </BottomSheetModal>
-      )}
+          <View className={wideWeb ? "flex-1 bg-sidebar p-2.5" : "flex-1"}>
+            <View className={wideWeb ? "flex-1 overflow-hidden rounded-[20px]" : "flex-1"}>
+              {children}
+            </View>
+          </View>
+        </Drawer>
+
+        {Platform.OS === "web" ? (
+          <WebNoteOptionsDialog
+            note={optionsNote}
+            onClose={closeNoteOptions}
+            isAuthenticated={auth.isAuthenticated}
+            isDeleting={deleteNoteMutation.isPending}
+            isSyncing={singleNoteSyncMutation.isPending}
+            lastSync={lastSync}
+            onDelete={confirmDeleteNote}
+            onSync={syncSingleNote}
+          />
+        ) : (
+          <BottomSheetModal
+            backdropComponent={renderBackdrop}
+            backgroundStyle={styles.sheetBackground}
+            handleIndicatorStyle={styles.sheetHandle}
+            ref={noteOptionsSheetRef}
+            snapPoints={["64%"]}
+          >
+            <BottomSheetView style={styles.flex}>
+              {optionsNote && (
+                <NoteOptionsSheet
+                  isAuthenticated={auth.isAuthenticated}
+                  isDeleting={deleteNoteMutation.isPending}
+                  isSyncing={singleNoteSyncMutation.isPending}
+                  lastSync={lastSync}
+                  note={optionsNote}
+                  onDelete={confirmDeleteNote}
+                  onSync={syncSingleNote}
+                />
+              )}
+            </BottomSheetView>
+          </BottomSheetModal>
+        )}
+      </DragLayer>
     </AppDrawerContext.Provider>
   )
 }

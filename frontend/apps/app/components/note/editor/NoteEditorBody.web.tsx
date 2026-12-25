@@ -3,6 +3,10 @@ import { View } from "react-native"
 import { useColorScheme } from "@/hooks/useColorScheme"
 import type { MarkdownFormat } from "@/modules/markdown-editor"
 import { Alert } from "@/lib/alert"
+import type { PaletteName } from "@/lib/theme/palette"
+import { usePalette } from "@/lib/theme/usePalette"
+import { EDITOR_GUTTER } from "./editorGutter"
+import { LinePlanner } from "./LinePlanner.web"
 import { insertDictation, type MarkdownEditResult } from "./markdownEdit"
 import {
   getMarkdownFormats,
@@ -21,15 +25,17 @@ const SHORTCUTS: Record<string, MarkdownFormat> = {
 }
 
 type Props = {
+  color?: PaletteName
   defaultBody: string
   noteId: string
   onBodyChange: (body: string) => void
 }
-export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
+export function NoteEditorBody({ color = "blue", defaultBody, noteId, onBodyChange }: Props) {
   const [body, setBody] = useState(normalizeNoteBody(defaultBody))
   const [formats, setFormats] = useState(NO_MARKDOWN_FORMATS)
   const input = useRef<HTMLTextAreaElement>(null)
   const { isDarkColorScheme } = useColorScheme()
+  const { solid } = usePalette()[color]
   const dictation = useDictation()
   // Only rehydrate when switching notes. Saving updates defaultBody for the
   // same note, and resetting then would drop text typed while saving.
@@ -130,18 +136,22 @@ export function NoteEditorBody({ defaultBody, noteId, onBodyChange }: Props) {
           fontFamily: "inherit",
           fontSize: 18,
           lineHeight: 1.6,
-          padding: "24px 24px 100px",
+          caretColor: solid,
+          padding: `12px ${EDITOR_GUTTER} 120px`,
         }}
       />
-      <MarkdownToolbar
-        formats={formats}
-        bottomInset={0}
-        onToggleFormat={toggleFormat}
-        canDictate={dictation.available}
-        dictationStatus={dictation.status}
-        onDictate={dictate}
-        onCancelDictation={dictation.cancel}
-      />
+      <LinePlanner body={body} color={color} input={input}>
+        <MarkdownToolbar
+          color={color}
+          formats={formats}
+          bottomInset={0}
+          onToggleFormat={toggleFormat}
+          canDictate={dictation.available}
+          dictationStatus={dictation.status}
+          onDictate={dictate}
+          onCancelDictation={dictation.cancel}
+        />
+      </LinePlanner>
     </View>
   )
 }

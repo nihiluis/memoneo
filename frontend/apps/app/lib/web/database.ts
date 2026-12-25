@@ -49,7 +49,8 @@ export function putRecord<T extends { id: string }>(
 }
 /**
  * Replaces a record with what `update` returns, in one transaction. Returning
- * undefined keeps the record; throwing cancels the update and rejects.
+ * undefined keeps the record; throwing cancels the update and rejects. A record
+ * returned with another id moves there, and rejects if that id is taken.
  */
 export async function updateRecord<T extends { id: string }>(
   store: StoreName,
@@ -65,7 +66,10 @@ export async function updateRecord<T extends { id: string }>(
       request.onsuccess = () => {
         try {
           const updated = update(request.result)
-          if (updated) transaction.objectStore(store).put(updated)
+          if (updated && updated.id !== id) {
+            transaction.objectStore(store).add(updated)
+            transaction.objectStore(store).delete(id)
+          } else if (updated) transaction.objectStore(store).put(updated)
         } catch (error) {
           updateError = error
           transaction.abort()

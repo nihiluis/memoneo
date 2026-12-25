@@ -6,6 +6,9 @@ import { testingLibrary } from "../../test/react-native-testing"
 
 vi.doMock("lucide-react-native", () => ({ ChevronDown: () => null, ChevronRight: () => null, Folder: () => null, Ellipsis: () => null }))
 
+vi.doMock("@/hooks/useColorScheme", () => ({ useColorScheme: () => ({ isDarkColorScheme: false }) }))
+vi.doMock("./useNoteDrop", () => ({ useNoteDrop: () => vi.fn() }))
+
 let segments = ["(tabs)"]
 const push = vi.fn()
 const closeDrawer = vi.fn()
@@ -17,10 +20,11 @@ vi.doMock("@/lib/notes/state", () => ({
   selectedNoteIdAtom: atom("note-1"), selectedFolderIdAtom: atom(""),
   drawerExpandedFolderIdsAtom: atom(new Set<string>()),
   useNotesState: () => ({ notes: [note], isLoading: false }),
+  getNoteParentFolderId: () => "",
 }))
 vi.doMock("@shopify/flash-list", () => ({
-  FlashList: ({ data, renderItem }: { data: unknown[]; renderItem: (props: { item: unknown }) => React.ReactNode }) => (
-    <View>{data.map((item, index) => <View key={index}>{renderItem({ item })}</View>)}</View>
+  FlashList: ({ data, renderItem }: { data: unknown[]; renderItem: (props: { item: unknown; index: number }) => React.ReactNode }) => (
+    <View>{data.map((item, index) => <View key={index}>{renderItem({ item, index })}</View>)}</View>
   ),
 }))
 const { DrawerNoteTreeList } = await import("./DrawerNoteTreeList")

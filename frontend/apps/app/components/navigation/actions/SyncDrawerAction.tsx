@@ -11,7 +11,7 @@ export function SyncDrawerAction({ disabled, onPress }: SyncDrawerActionProps) {
   return (
     <DrawerAction
       disabled={disabled}
-      icon={<RefreshCw size={32} color="#a1a1aa" />}
+      icon={<RefreshCw size={18} color="#8b8b97" />}
       label="Sync"
       onPress={onPress}
     />

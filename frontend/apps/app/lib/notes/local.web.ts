@@ -17,6 +17,7 @@ import {
 } from "@/lib/web/database"
 
 import { sanitizeFileSegment as segment } from "./fileSegment"
+import { withLocation } from "./location"
 
 type StoredNote = {
   id: string
@@ -94,16 +95,20 @@ export const updateLocalFile: NoteSyncDevice["updateFile"] = (file, update) =>
       }
     }
   )
-export async function createLocalNote(title: string, body: string, path = "") {
-  path = folderPath(path)
+async function freeFileTitle(title: string, path: string) {
   const existing = new Set(
     (await listLocalMarkdownFiles())
       .filter(file => file.path === path)
       .map(file => file.fileName)
   )
   const base = segment(title)
-  let fileTitle = base
-  for (let i = 2; existing.has(fileTitle); i++) fileTitle = `${base} ${i}`
+  let free = base
+  for (let i = 2; existing.has(free); i++) free = `${base} ${i}`
+  return free
+}
+export async function createLocalNote(title: string, body: string, path = "") {
+  path = folderPath(path)
+  const fileTitle = await freeFileTitle(title, path)
   const note: Note = {
     ...createUnsavedNote(),
     id: `local:${fileId(path, fileTitle)}`,
@@ -114,6 +119,27 @@ export async function createLocalNote(title: string, body: string, path = "") {
   }
   await writeLocalNote(note, body)
   return note
+}
+/** Moves the stored note as it is, so text saved elsewhere meanwhile is kept. */
+export async function moveLocalNote(note: Note, path: string): Promise<Note> {
+  const from = { path: note.file?.path ?? "", title: note.file?.title ?? note.title }
+  path = folderPath(path)
+  if (path === from.path) return note
+  const title = await freeFileTitle(from.title, path)
+  await ensureFolders(path)
+  await updateRecord<StoredNote>("notes", fileId(from.path, from.title), stored => {
+    if (!stored) throw new Error("This note could not be found.")
+    return { ...stored, id: fileId(path, title), fileName: title, path }
+  })
+  return withLocation(note, { title, path })
+}
+/** Brings back a deleted note, under another file name if its own was taken. */
+export async function restoreLocalNote(note: Note): Promise<Note> {
+  const path = note.file?.path ?? ""
+  const title = await freeFileTitle(note.file?.title ?? note.title, path)
+  const restored = withLocation(note, { title, path })
+  await writeLocalNote(restored, note.body)
+  return restored
 }
 export async function createLocalFolder(parentPath = "", name = "New folder") {
   const parent = folderPath(parentPath)

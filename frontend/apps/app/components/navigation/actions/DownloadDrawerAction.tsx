@@ -11,7 +11,7 @@ export function DownloadDrawerAction({ disabled, onPress }: DownloadDrawerAction
   return (
     <DrawerAction
       disabled={disabled}
-      icon={<Download size={32} color="#a1a1aa" />}
+      icon={<Download size={18} color="#8b8b97" />}
       label="Download"
       onPress={onPress}
     />

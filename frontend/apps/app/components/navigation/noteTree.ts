@@ -72,3 +72,19 @@ export function setsAreEqual<T>(left: Set<T>, right: Set<T>) {
   }
   return true
 }
+
+export type CardPosition = { first: boolean; last: boolean }
+
+/** Every top folder with its open content is a card, and notes outside folders share one. */
+export function getCardPositions(rows: TreeRow[]): CardPosition[] {
+  const cards = rows.map(row => getDirectorySegments(getRowFolderId(row))[0] ?? "")
+  return cards.map((card, index) => ({
+    first: card !== cards[index - 1],
+    last: card !== cards[index + 1],
+  }))
+}
+
+/** The folder a note lands in when it is dropped on this row. */
+export function getRowFolderId(row: TreeRow) {
+  return row.kind === "folder" ? row.folder.id : getNoteFolderId(row.note)
+}
