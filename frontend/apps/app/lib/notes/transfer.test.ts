@@ -100,6 +100,11 @@ describe("describeSyncResult", () => {
       )
     ).toBe("Completed: 3 uploaded, 7 downloaded.")
   })
+  it("mentions skipped notes", () => {
+    expect(describeSyncResult(syncResult({ skipped: 1 }))).toContain(
+      "1 note was changed while it was syncing."
+    )
+  })
   it("mentions conflicts", () => {
     expect(describeSyncResult(syncResult({ conflicts: 1 }))).toContain(
       "1 note was edited on two devices."

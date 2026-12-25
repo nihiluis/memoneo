@@ -1,8 +1,13 @@
 import {
+  decideSync,
   isVersionConflict,
+  LocalNoteChangedError,
   localNoteId,
   type MarkdownFileInfo,
   type Note,
+  replaceFileContent,
+  syncExistingNote,
+  uploadNoteContent,
 } from "@memoneo/shared"
 
 import { loadNoteCache } from "./cache"
@@ -10,18 +15,12 @@ import { sanitizeFileSegment } from "./fileSegment"
 import { listLocalMarkdownFiles, writeLocalNote } from "./local"
 import {
   createNotesClient,
+  createSyncDevice,
   decryptRemoteNote,
   getRemoteNotes,
-  uploadContent,
+  syncLocation,
   uploadNewFile,
 } from "./remoteNotes"
-import { decideSync } from "./syncDecision"
-import {
-  rememberSyncedNote,
-  replaceLocalContent,
-  syncExistingNote,
-  syncLocation,
-} from "./syncExistingNote"
 import { type SyncAuth, syncResult, type SyncResult } from "./syncTypes"
 import {
   getDownloadOverwriteWarning,
@@ -48,7 +47,7 @@ export async function downloadRemoteNotes(
   const usedLocations = new Set(
     localFiles.map(file => locationKey(file.path, file.fileName))
   )
-  const cache = await loadNoteCache()
+  const device = createSyncDevice(await loadNoteCache())
   let downloaded = 0
 
   for (const note of remoteNotes) {
@@ -61,7 +60,7 @@ export async function downloadRemoteNotes(
     const title = getFreeFileTitle(usedLocations, path, note.file?.title ?? note.title)
     await writeLocalNote(note, text, { title, path, note_id: note.id })
     usedLocations.add(locationKey(path, title))
-    await rememberSyncedNote(cache, note, text)
+    await device.rememberSynced(note, text)
     downloaded += 1
   }
 
@@ -74,7 +73,7 @@ export async function uploadLocalNotes(
 ): Promise<SyncResult> {
   const client = createNotesClient(auth)
   const localFiles = await listLocalMarkdownFiles()
-  const cache = await loadNoteCache()
+  const device = createSyncDevice(await loadNoteCache())
   let uploaded = 0
 
   for (const file of localFiles) {
@@ -82,8 +81,7 @@ export async function uploadLocalNotes(
       continue
     }
 
-    const inserted = await uploadNewFile(client, file, auth.userId)
-    await rememberSyncedNote(cache, inserted, file.text)
+    await uploadNewFile(client, device, file, auth.userId)
     uploaded += 1
   }
 
@@ -103,6 +101,7 @@ export async function syncNotes(
   const remoteById = new Map(remoteNotes.map(note => [note.id, note]))
   const localFiles = await listLocalMarkdownFiles()
   const cache = await loadNoteCache()
+  const device = createSyncDevice(cache)
 
   for (const file of localFiles) {
     if (selectedIds && !selectedIds.has(transferId(file))) continue
@@ -111,7 +110,14 @@ export async function syncNotes(
       continue
     }
 
-    const decision = await syncExistingNote(client, file, remote, cache)
+    let decision
+    try {
+      decision = await syncExistingNote(client, device, file, remote, cache[remote.id])
+    } catch (error) {
+      if (!(error instanceof LocalNoteChangedError)) throw error
+      result.skipped += 1
+      continue
+    }
     const movedRemote = await syncLocation(client, file, remote)
 
     if (decision === "conflict") {
@@ -148,20 +154,18 @@ export async function syncLocalNote(
   }
 
   const cache = await loadNoteCache()
+  const device = createSyncDevice(cache)
   const remoteId = file.metadata.id
   const remoteNotes = await getRemoteNotes(client)
   const remote = remoteNotes.find(remoteNote => remoteNote.id === remoteId)
 
   if (!remote) {
-    const uploaded = await uploadNewFile(client, file, auth.userId, remoteId)
-    await rememberSyncedNote(cache, uploaded, file.text)
+    await uploadNewFile(client, device, file, auth.userId, remoteId)
     return syncResult({ uploaded: 1 })
   }
 
   const cacheEntry = cache[remote.id]
-  const decision = await decideSync(file, remote, cacheEntry, () =>
-    decryptRemoteNote(remote)
-  )
+  const decision = await decideSync(device, file, remote, cacheEntry)
 
   if (action === "upload" || decision === "upload" || decision === "conflict") {
     const warning = getUploadOverwriteWarning(remote, file, cacheEntry)
@@ -170,8 +174,7 @@ export async function syncLocalNote(
     }
 
     try {
-      const uploaded = await uploadContent(client, file, remote)
-      await rememberSyncedNote(cache, uploaded, file.text)
+      await uploadNoteContent(client, device, file, remote)
     } catch (error) {
       if (!isVersionConflict(error)) throw error
       // The user only agreed to overwrite the version we compared with.
@@ -190,7 +193,7 @@ export async function syncLocalNote(
     }
   }
   if (decision !== "none") {
-    await replaceLocalContent(file, remote, cache)
+    await replaceFileContent(device, file, remote)
   }
 
   const movedRemote = await syncLocation(client, file, remote)

@@ -15,11 +15,22 @@ export const transferId = (file: MarkdownFileInfo) =>
 export function describeSyncResult(result: SyncResult) {
   const uploaded = result.uploaded + result.updatedRemote
   const downloaded = result.downloaded + result.updatedLocal
-  const summary = `Completed: ${uploaded} uploaded, ${downloaded} downloaded.`
-  if (!result.conflicts) return summary
-  return result.conflicts === 1
-    ? `${summary} 1 note was edited on two devices. Your version was saved next to it as a conflict copy.`
-    : `${summary} ${result.conflicts} notes were edited on two devices. Your versions were saved next to them as conflict copies.`
+  const parts = [`Completed: ${uploaded} uploaded, ${downloaded} downloaded.`]
+  if (result.conflicts) {
+    parts.push(
+      result.conflicts === 1
+        ? "1 note was edited on two devices. Your version was saved next to it as a conflict copy."
+        : `${result.conflicts} notes were edited on two devices. Your versions were saved next to them as conflict copies.`
+    )
+  }
+  if (result.skipped) {
+    parts.push(
+      result.skipped === 1
+        ? "1 note was changed while it was syncing. Your changes were kept. Sync again to finish."
+        : `${result.skipped} notes were changed while they were syncing. Your changes were kept. Sync again to finish.`
+    )
+  }
+  return parts.join(" ")
 }
 
 export function getTransferNotes(

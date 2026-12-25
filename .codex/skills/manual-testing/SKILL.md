@@ -1,6 +1,6 @@
 ---
 name: manual-testing
-description: Run Memoneo locally with a ready-made test user and password, and check behavior in the real web app. Use when asked to manually test, reproduce or verify a change to the web app, login, notes, or sync between devices, or to run backend tests that need Postgres.
+description: Run Memoneo locally with a ready-made test user and password, and check behavior in the real web app and CLI. Use when asked to manually test, reproduce or verify a change to the web app, CLI, login, notes, or sync between devices, or to run backend tests that need Postgres.
 ---
 
 # Manual testing
@@ -91,6 +91,23 @@ opened by the drawer's Sync button; "Sync note" is in a note's options.
    rises by one each time and no copy appears.
 
 Always confirm the server side with `remote.mjs list`, not just the UI message.
+
+## Use the CLI
+
+Run it in a directory of its own, whose `config.json` points at the stack:
+
+```sh
+CLI="$PWD/frontend/apps/cli/bin/run.js"
+(cd frontend && pnpm build:cli)
+mkdir -p .cache/manual-test/cli/notes && cd .cache/manual-test/cli
+echo '{"baseDirectory":"notes","defaultDirectory":"","authApiUrl":{"prod":"http://localhost:18080/auth"},"apiUrl":{"prod":"http://localhost:18080/api"}}' > config.json
+node "$CLI" init -m agent@memoneo.test -p memoneo-test-password
+node "$CLI" sync
+```
+
+`sync` asks y/n questions, so drive it with `expect` and answer each `y/n`.
+Check that a file edited while a question is open keeps that edit. Delete the
+directory after `stack.mjs reset`, because its key and IDs belong to the old user.
 
 ## Backend tests with Postgres
 

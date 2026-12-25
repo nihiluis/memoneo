@@ -6,6 +6,7 @@ import {
   serializeMarkdownNote,
   type Note,
   type NoteFileData,
+  type NoteSyncDevice,
 } from "@memoneo/shared"
 import { Directory, File, Paths } from "expo-file-system"
 
@@ -63,7 +64,22 @@ export async function writeLocalNote(
   if (!file.exists) {
     file.create({ intermediates: true, overwrite: true })
   }
-  file.write(text)
+  // The asynchronous write() would report a save as done before it is.
+  file.writeSync(text)
+}
+
+/** Reads and writes synchronously, so the editor cannot save in between. */
+export const updateLocalFile: NoteSyncDevice["updateFile"] = async (
+  fileInfo,
+  update
+) => {
+  const file = fileInfo.uri
+    ? new File(fileInfo.uri)
+    : new File(ensureNotesDir(), fileInfo.path, `${fileInfo.fileName}.md`)
+  const updated = update(file.exists ? file.textSync() : undefined)
+  if (updated && file.exists) {
+    file.writeSync(updated.text)
+  }
 }
 
 export async function createLocalNote(title: string, body: string, path = "") {

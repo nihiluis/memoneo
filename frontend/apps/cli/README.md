@@ -72,6 +72,10 @@ Options:
 ### Sync
 Synchronize notes between local and remote.
 
+If a note was edited both locally and on another device, the file gets the remote
+version and your text is saved next to it as `<title> (conflict <date>).md`. The
+next sync uploads that copy as a new note.
+
 ```bash
 memoneo sync [--dir=<directory>]
 ```

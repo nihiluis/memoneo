@@ -10,6 +10,8 @@ export type SyncResult = {
   updatedRemote: number
   /** Notes changed on both sides, whose local version was kept as a copy. */
   conflicts: number
+  /** Notes left alone because they were saved while syncing. */
+  skipped: number
 }
 
 export function syncResult(counts: Partial<SyncResult> = {}): SyncResult {
@@ -19,6 +21,7 @@ export function syncResult(counts: Partial<SyncResult> = {}): SyncResult {
     updatedLocal: 0,
     updatedRemote: 0,
     conflicts: 0,
+    skipped: 0,
     ...counts,
   }
 }

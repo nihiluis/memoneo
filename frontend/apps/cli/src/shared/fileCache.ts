@@ -14,6 +14,8 @@ export interface MemoneoFileCache {
 export interface NoteCacheData {
   lastSync: string
   lastMd5Hash: string
+  /** Missing in entries saved before titles were tracked. */
+  lastTitle?: string
 }
 
 export async function loadFileCache(): Promise<MemoneoFileCache | undefined> {

@@ -1,17 +1,21 @@
 import {
   createApiClient,
+  hasSameLocation,
+  markFileUploaded,
   type MarkdownFileInfo,
   type Note,
   type NoteFileData,
   type NoteInput,
+  type NoteSyncDevice,
 } from "@memoneo/shared"
 import { randomUUID } from "expo-crypto"
 
 import enckey from "@/modules/enckey"
 import { getApiUrl } from "@/lib/settings/urls"
 
-import { writeLocalNote } from "./local"
-import { getLocalTitle } from "./syncDecision"
+import { type LocalNoteCache, saveNoteCache } from "./cache"
+import { md5HashText } from "./hash"
+import { createLocalNote, updateLocalFile } from "./local"
 import type { SyncAuth } from "./syncTypes"
 
 export type ApiClient = ReturnType<typeof createApiClient>
@@ -37,17 +41,30 @@ async function encryptBody(text: string) {
   return { body: encrypted.substring(16), body_iv: encrypted.substring(0, 16) }
 }
 
-export function noteFileData(file: MarkdownFileInfo, noteId: string): NoteFileData {
+export function createSyncDevice(cache: LocalNoteCache): NoteSyncDevice {
   return {
-    title: file.fileName,
-    path: file.path,
-    note_id: noteId,
+    hashText: md5HashText,
+    encrypt: encryptBody,
+    decrypt: decryptRemoteNote,
+    createConflictCopy: (file, title) =>
+      createLocalNote(title, file.text, file.path),
+    updateFile: updateLocalFile,
+    // Saved after every note, because a later note can fail and stop the sync.
+    async rememberSynced(note, text) {
+      cache[note.id] = {
+        lastMd5Hash: await md5HashText(text.trim()),
+        lastSync: note.updated_at,
+        lastTitle: note.title,
+      }
+      await saveNoteCache(cache)
+    },
   }
 }
 
 /** Uploads a local file as a new note and saves the note's ID in the file. */
 export async function uploadNewFile(
   client: ApiClient,
+  device: NoteSyncDevice,
   file: MarkdownFileInfo,
   userId: string,
   id: string = randomUUID()
@@ -71,41 +88,29 @@ export async function uploadNewFile(
     throw new Error("Unable to upload local note")
   }
 
-  const location = noteFileData(file, inserted.id)
-  await uploadLocation(client, location)
-  await writeLocalNote(inserted, file.text, location)
-  return inserted
+  await uploadLocation(client, getLocation(file, inserted.id))
+  await markFileUploaded(device, file, inserted)
+  await device.rememberSynced(inserted, file.text)
 }
 
-/**
- * Replaces the remote content with the local file's. The server rejects this
- * with a version conflict if the note is no longer the given `remote` version.
- */
-export async function uploadContent(
+/** Uploads the file's folder and name if they differ from the remote ones. */
+export async function syncLocation(
   client: ApiClient,
   file: MarkdownFileInfo,
   remote: Note
 ) {
-  const { data, error } = await client.updateNote(remote.id, {
-    title: getLocalTitle(file),
-    ...(await encryptBody(file.text)),
-    date: file.metadata.date ?? remote.date,
-    expected_version: remote.version,
-    // Servers without expected_version support still need the new version.
-    version: remote.version + 1,
-  })
-  if (error) {
-    throw error
+  if (hasSameLocation(file, remote)) {
+    return false
   }
-  if (!data) {
-    throw new Error("Unable to update remote note")
-  }
-
-  await writeLocalNote(data, file.text, noteFileData(file, remote.id))
-  return data
+  await uploadLocation(client, getLocation(file, remote.id))
+  return true
 }
 
-export async function uploadLocation(client: ApiClient, location: NoteFileData) {
+function getLocation(file: MarkdownFileInfo, noteId: string): NoteFileData {
+  return { title: file.fileName, path: file.path, note_id: noteId }
+}
+
+async function uploadLocation(client: ApiClient, location: NoteFileData) {
   const { error } = await client.upsertNoteFiles([location])
   if (error) {
     throw error

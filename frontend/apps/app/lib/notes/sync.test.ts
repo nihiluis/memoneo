@@ -11,7 +11,7 @@ const ID = "note-1"
 const storage = new Map<string, string>()
 const server = {
   notes: new Map<string, Note>(),
-  beforeUpdate: undefined as (() => void) | undefined,
+  beforeUpdate: undefined as (() => void | Promise<void>) | undefined,
 }
 
 /** Changes a note like another device would. */
@@ -54,7 +54,7 @@ const client = {
   updateNote: async (id: string, update: Partial<Note> & { expected_version: number }) => {
     const beforeUpdate = server.beforeUpdate
     server.beforeUpdate = undefined
-    beforeUpdate?.()
+    await beforeUpdate?.()
     if (server.notes.get(id)!.version !== update.expected_version) {
       return { error: new ApiError("conflict", 409) }
     }
@@ -111,7 +111,7 @@ beforeEach(async () => {
 describe("syncNotes", () => {
   it("changes nothing when both sides are unchanged", async () => {
     expect(await syncNotes(auth)).toEqual({
-      downloaded: 0, uploaded: 0, updatedLocal: 0, updatedRemote: 0, conflicts: 0,
+      downloaded: 0, uploaded: 0, updatedLocal: 0, updatedRemote: 0, conflicts: 0, skipped: 0,
     })
     expect(server.notes.get(ID)!.version).toBe(1)
   })
@@ -184,6 +184,34 @@ describe("syncNotes", () => {
     expect(await conflictCopies()).toMatchObject([{ body: "local" }])
   })
 
+  it("keeps text saved while the note uploads and uploads it next", async () => {
+    await editLocal("first")
+    server.beforeUpdate = () => editLocal("first and second")
+
+    expect(await syncNotes(auth)).toMatchObject({ updatedRemote: 1, skipped: 0 })
+    expect(server.notes.get(ID)).toMatchObject({ body: "first", version: 2 })
+    expect(await localNote()).toMatchObject({ body: "first and second", version: 2 })
+
+    expect(await syncNotes(auth)).toMatchObject({ updatedRemote: 1, conflicts: 0 })
+    expect(server.notes.get(ID)).toMatchObject({ body: "first and second", version: 3 })
+  })
+
+  it("skips a note saved while its remote version downloads", async () => {
+    editRemote("remote")
+    const { default: enckey } = await import("@/modules/enckey")
+    vi.spyOn(enckey, "decryptText").mockImplementationOnce(async text => {
+      await editLocal("just saved")
+      return text
+    })
+
+    expect(await syncNotes(auth)).toMatchObject({ updatedLocal: 0, skipped: 1 })
+    expect(await localNote()).toMatchObject({ body: "just saved", version: 1 })
+
+    expect(await syncNotes(auth)).toMatchObject({ conflicts: 1, skipped: 0 })
+    expect(await conflictCopies()).toMatchObject([{ body: "just saved" }])
+    expect(server.notes.get(ID)!.body).toBe("remote")
+  })
+
   it("still has the local text if it stops before replacing the original", async () => {
     await editLocal("local")
     editRemote("remote")
@@ -236,6 +264,19 @@ describe("single note sync", () => {
     ).rejects.toThrow("Nothing was overwritten")
     expect(server.notes.get(ID)!.body).toBe("even newer")
     expect((await localNote()).body).toBe("local")
+  })
+
+  it("fails without overwriting a note saved during the download", async () => {
+    editRemote("remote")
+    const { default: enckey } = await import("@/modules/enckey")
+    vi.spyOn(enckey, "decryptText").mockImplementationOnce(async text => {
+      await editLocal("just saved")
+      return text
+    })
+    await expect(
+      syncLocalNote(auth, await localNote(), "sync")
+    ).rejects.toThrow("was changed while it was syncing")
+    expect((await localNote()).body).toBe("just saved")
   })
 
   it("downloads a remote edit", async () => {
