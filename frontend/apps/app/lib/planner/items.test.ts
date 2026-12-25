@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { countOpenItems, getDueTodos, getPlannerList, getPlannerStats, type PlannerItem } from "./items"
+import { countOpenItems, getDueTodos, getPlannerList, getPlannerStats, type Goal, type PlannerItem, type Todo } from "./items"
 
-const item: PlannerItem = {
+const item: Goal = {
   id: "portfolio",
   type: "goal",
   title: "Publish the portfolio",
@@ -20,12 +20,12 @@ describe("planner items", () => {
   })
 
   it("splits open to-dos by due date and leaves out goals, completed and undated ones", () => {
-    const due = (id: string, dueDate?: string, more: Partial<PlannerItem> = {}): PlannerItem =>
+    const due = (id: string, dueDate?: string, more: Partial<Todo> = {}): Todo =>
       ({ ...item, type: "todo", id, dueDate, ...more })
-    const items = [
+    const items: PlannerItem[] = [
       due("later", "2027-01-02"), due("today", "2026-12-25"), due("tomorrow", "2026-12-26"),
       due("late", "2026-12-24"), due("later still", "2026-11-30"), due("someday"),
-      due("done", "2026-12-25", { completedAt: "2026-12-25" }), due("goal", "2026-12-25", { type: "goal" }),
+      due("done", "2026-12-25", { completedAt: "2026-12-25" }), item,
     ]
     const { overdue, today, upcoming } = getDueTodos(items, "2026-12-25")
     expect(overdue.map(({ id }) => id)).toEqual(["later still", "late"])

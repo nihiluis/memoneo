@@ -24,33 +24,38 @@ vi.doMock("@/modules/enckey", () => ({
   },
 }))
 
-let server: Map<string, PlannerItemRow>
+const servers = { todo: new Map<string, PlannerItemRow>(), goal: new Map<string, PlannerItemRow>() }
+const server = servers.todo
 let uploads = 0
 let duringUpload: (() => Promise<unknown>) | undefined
 let loseReply = false
+const listRows = async (type: "todo" | "goal") => ({ data: [...servers[type].values()] })
+async function saveRow(type: "todo" | "goal", id: string, input: PlannerItemRowInput) {
+  uploads++
+  const hook = duringUpload
+  duringUpload = undefined
+  await hook?.()
+  const current = servers[type].get(id)
+  if ((current?.version ?? 0) !== input.base_version) {
+    return { data: current ? { status: "conflict", item: current } : { status: "missing" } }
+  }
+  const item = {
+    id, version: input.base_version + 1, deleted: !!input.deleted,
+    payload: input.payload ?? "", payload_iv: input.payload_iv ?? "",
+  }
+  servers[type].set(id, item)
+  if (loseReply) {
+    loseReply = false
+    return { error: new Error("Connection lost") }
+  }
+  return { data: { status: "saved", item } }
+}
 vi.doMock("@memoneo/shared", () => ({
   createApiClient: () => ({
-    getPlannerItems: async () => ({ data: [...server.values()] }),
-    savePlannerItem: async (id: string, input: PlannerItemRowInput) => {
-      uploads++
-      const hook = duringUpload
-      duringUpload = undefined
-      await hook?.()
-      const current = server.get(id)
-      if ((current?.version ?? 0) !== input.base_version) {
-        return { data: current ? { status: "conflict", item: current } : { status: "missing" } }
-      }
-      const item = {
-        id, version: input.base_version + 1, deleted: !!input.deleted,
-        payload: input.payload ?? "", payload_iv: input.payload_iv ?? "",
-      }
-      server.set(id, item)
-      if (loseReply) {
-        loseReply = false
-        return { error: new Error("Connection lost") }
-      }
-      return { data: { status: "saved", item } }
-    },
+    getTodos: () => listRows("todo"),
+    getGoals: () => listRows("goal"),
+    saveTodo: (id: string, input: PlannerItemRowInput) => saveRow("todo", id, input),
+    saveGoal: (id: string, input: PlannerItemRowInput) => saveRow("goal", id, input),
   }),
 }))
 
@@ -62,15 +67,16 @@ const add = (title: string) => savePlannerChange({ action: "add", draft: { type:
 async function only() {
   const items = await listPlannerItems()
   expect(items).toHaveLength(1)
+  if (items[0].type !== "todo") throw new Error("Expected a to-do")
   return items[0]
 }
 async function edit(draft: { title?: string; description?: string; dueDate?: string }) {
   const original = await only()
   const { type, title, description, dueDate } = original
-  await savePlannerChange({ action: "edit", id: original.id, original, draft: { type, title, description, dueDate, ...draft } })
+  await savePlannerChange({ action: "edit", original, draft: { type, title, description, dueDate, ...draft } })
 }
 async function act(action: "complete" | "delete") {
-  await savePlannerChange({ action, id: (await only()).id })
+  await savePlannerChange({ action, item: await only() })
 }
 /** Puts the same synced item on both devices. */
 async function share(title = "Paint") {
@@ -82,25 +88,41 @@ describe("planner sync", () => {
   beforeEach(() => {
     devices.phone.clear()
     devices.laptop.clear()
-    server = new Map()
+    servers.todo.clear()
+    servers.goal.clear()
     uploads = 0
     duringUpload = undefined
     loseReply = false
     on("phone")
   })
 
-  it("uploads items from before sync existed, once and encrypted", async () => {
-    const item = { id: "old", type: "goal", title: "Publish", createdAt: "2025-01-01", completedAt: null }
-    storage.set("memoneo:planner:item:old", JSON.stringify(item))
-    expect(await listPlannerItems()).toEqual([item])
+  it("syncs to-dos and goals apart, once and encrypted", async () => {
+    await add("Paint")
+    await savePlannerChange({ action: "add", draft: { type: "goal", title: "Publish" } })
     await sync()
     await sync()
-    expect(uploads).toBe(1)
-    expect(server.get("old")?.payload).not.toContain("Publish")
+    expect(uploads).toBe(2)
+    for (const [type, title] of [["todo", "Paint"], ["goal", "Publish"]] as const) {
+      expect(servers[type].size).toBe(1)
+      const [{ payload }] = servers[type].values()
+      expect(payload).not.toContain(title)
+      expect(JSON.parse(atob(payload)).title).toBe(title)
+    }
+    const items = await listPlannerItems()
     on("laptop")
     await sync()
-    expect(await listPlannerItems()).toEqual([item])
-    expect(uploads).toBe(1)
+    expect(await listPlannerItems()).toEqual(items)
+    expect(uploads).toBe(2)
+  })
+
+  it("keeps fields it does not know when editing", async () => {
+    await share()
+    const [row] = server.values()
+    server.set(row.id, { ...row, version: 2, payload: btoa(JSON.stringify({ ...JSON.parse(atob(row.payload)), priority: 1 })) })
+    await sync()
+    await edit({ title: "Paint twice" })
+    await sync()
+    expect(JSON.parse(atob([...server.values()][0].payload))).toMatchObject({ title: "Paint twice", priority: 1 })
   })
 
   it("combines offline edits to different fields", async () => {
@@ -135,7 +157,7 @@ describe("planner sync", () => {
     on("phone"); await sync()
     const item = await only()
     expect(item).toMatchObject({ title: "Laptop", conflict: { title: "Phone" } })
-    await savePlannerChange({ action: "resolve", id: item.id, use: "other" })
+    await savePlannerChange({ action: "resolve", item, use: "other" })
     await sync()
     on("laptop"); await sync()
     expect(await only()).toMatchObject({ title: "Phone" })
@@ -146,8 +168,8 @@ describe("planner sync", () => {
     await act("delete"); await sync()
     expect([...server.values()]).toMatchObject([{ deleted: true, payload: "" }])
     on("phone"); await sync()
-    expect(await listPlannerRecords()).toEqual([])
-    on("laptop"); expect(await listPlannerRecords()).toEqual([])
+    expect(await listPlannerRecords(["todo", "goal"])).toEqual([])
+    on("laptop"); expect(await listPlannerRecords(["todo", "goal"])).toEqual([])
 
     server.clear()
     await share()
@@ -201,7 +223,7 @@ describe("planner sync", () => {
     loseReply = true
     await expect(sync()).rejects.toThrow("Connection lost")
     const mistake = (await listPlannerItems()).find(({ title }) => title === "Mistake")!
-    await savePlannerChange({ action: "delete", id: mistake.id })
+    await savePlannerChange({ action: "delete", item: mistake })
     await sync()
     expect((await only()).title).toBe("Three")
     expect(server.get(mistake.id)?.deleted).toBe(true)
@@ -213,7 +235,7 @@ describe("planner sync", () => {
     const original = await only()
     on("laptop"); await edit({ description: "Two coats" }); await sync()
     on("phone"); await sync()
-    await savePlannerChange({ action: "edit", id: original.id, original, draft: { type: "todo", title: "Paint hallway" } })
+    await savePlannerChange({ action: "edit", original, draft: { type: "todo", title: "Paint hallway" } })
     expect(await only()).toMatchObject({ title: "Paint hallway", description: "Two coats" })
   })
 
@@ -229,7 +251,7 @@ describe("planner sync", () => {
     await add("Mine")
     await sync("user-1")
     await add("Mine too")
-    server = new Map()
+    server.clear()
     await sync("user-2")
     expect(server.size).toBe(0)
     expect(await listPlannerItems()).toEqual([])

@@ -12,7 +12,7 @@ import (
 	"github.com/nihiluis/memoneo/backend/internal/notes/datastore"
 )
 
-const plannerPath = "/planner/items/" + noteID
+const todoPath = "/planner/todos/" + noteID
 
 func plannerInput(baseVersion int, payload string) map[string]any {
 	return map[string]any{"base_version": baseVersion, "payload": payload, "payload_iv": "iv"}
@@ -26,7 +26,7 @@ func newPlannerTestServer(t *testing.T) *testServer {
 		t.Fatal(err)
 	}
 	defer store.DB.Close()
-	if _, err := store.DB.ExecContext(context.Background(), "TRUNCATE planner_items"); err != nil {
+	if _, err := store.DB.ExecContext(context.Background(), "TRUNCATE todos, goals"); err != nil {
 		t.Fatal(err)
 	}
 	return s
@@ -49,10 +49,10 @@ func TestPlannerValidation(t *testing.T) {
 		path string
 		body map[string]any
 	}{
-		"malformed id":          {"/planner/items/nope", plannerInput(0, "x")},
-		"missing base version":  {plannerPath, map[string]any{"payload": "x", "payload_iv": "iv"}},
-		"negative base version": {plannerPath, plannerInput(-1, "x")},
-		"missing payload":       {plannerPath, map[string]any{"base_version": 0, "payload_iv": "iv"}},
+		"malformed id":          {"/planner/todos/nope", plannerInput(0, "x")},
+		"missing base version":  {todoPath, map[string]any{"payload": "x", "payload_iv": "iv"}},
+		"negative base version": {todoPath, plannerInput(-1, "x")},
+		"missing payload":       {todoPath, map[string]any{"base_version": 0, "payload_iv": "iv"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if rec := s.do(t, http.MethodPut, tc.path, token, tc.body, nil); rec.Code != http.StatusUnprocessableEntity {
@@ -60,8 +60,10 @@ func TestPlannerValidation(t *testing.T) {
 			}
 		})
 	}
-	if rec := s.do(t, http.MethodGet, "/planner/items", "", nil, nil); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("status = %d, want 401", rec.Code)
+	for _, path := range []string{"/planner/todos", "/planner/goals"} {
+		if rec := s.do(t, http.MethodGet, path, "", nil, nil); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("%s: status = %d, want 401", path, rec.Code)
+		}
 	}
 }
 
@@ -70,7 +72,7 @@ func TestPlannerLifecycle(t *testing.T) {
 	tokenA, tokenB := s.token(t, userA), s.token(t, userB)
 	put := func(token string, body map[string]any, wantStatus int) PlannerItemResponse {
 		t.Helper()
-		rec := s.do(t, http.MethodPut, plannerPath, token, body, nil)
+		rec := s.do(t, http.MethodPut, todoPath, token, body, nil)
 		if rec.Code != wantStatus {
 			t.Fatalf("status = %d, want %d (%s)", rec.Code, wantStatus, rec.Body.String())
 		}
@@ -100,12 +102,32 @@ func TestPlannerLifecycle(t *testing.T) {
 		t.Fatalf("deleted %+v", item)
 	}
 	var listed []PlannerItemResponse
-	s.do(t, http.MethodGet, "/planner/items", tokenA, nil, &listed)
+	s.do(t, http.MethodGet, "/planner/todos", tokenA, nil, &listed)
 	if len(listed) != 1 || !listed[0].Deleted || listed[0].Version != 3 {
 		t.Fatalf("listed %+v", listed)
 	}
 	if item := put(tokenA, plannerInput(3, "restored"), http.StatusOK); item.Deleted || item.Version != 4 {
 		t.Fatalf("restored %+v", item)
+	}
+}
+
+func TestPlannerKeepsTodosAndGoalsApart(t *testing.T) {
+	s := newPlannerTestServer(t)
+	token := s.token(t, userA)
+
+	for _, kind := range []string{"todos", "goals"} {
+		// The same id is free in the other table.
+		rec := s.do(t, http.MethodPut, "/planner/"+kind+"/"+noteID, token, plannerInput(0, kind), nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d (%s)", kind, rec.Code, rec.Body.String())
+		}
+	}
+	for _, kind := range []string{"todos", "goals"} {
+		var listed []PlannerItemResponse
+		s.do(t, http.MethodGet, "/planner/"+kind, token, nil, &listed)
+		if len(listed) != 1 || listed[0].Payload != kind {
+			t.Fatalf("%s: listed %+v", kind, listed)
+		}
 	}
 }
 
@@ -119,7 +141,7 @@ func TestPlannerConcurrentWriters(t *testing.T) {
 		var group sync.WaitGroup
 		for i := range writers {
 			group.Go(func() {
-				codes[i] = s.do(t, http.MethodPut, plannerPath, token, plannerInput(baseVersion, "x"), nil).Code
+				codes[i] = s.do(t, http.MethodPut, todoPath, token, plannerInput(baseVersion, "x"), nil).Code
 			})
 		}
 		group.Wait()

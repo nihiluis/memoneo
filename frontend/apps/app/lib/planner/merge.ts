@@ -1,17 +1,22 @@
-import type { PlannerConflict, PlannerItem } from "./items"
+import type { PlannerConflict, PlannerItem, PlannerItemType } from "./items"
 
-const FIELDS = ["type", "title", "description", "dueDate", "completedAt"] as const
+type Field = keyof PlannerConflict
+
+const FIELDS: Record<PlannerItemType, readonly Field[]> = {
+  todo: ["title", "description", "dueDate", "completedAt"],
+  goal: ["title", "description", "completedAt"],
+}
 
 /** A deleted item, or one that never existed, is `null`. */
 export type PlannerItemState = PlannerItem | null
 
 export function isSamePlannerItem(a: PlannerItemState, b: PlannerItemState) {
   if (!a || !b) return a === b
-  return FIELDS.every(field => (a[field] ?? null) === (b[field] ?? null))
+  return FIELDS[a.type].every(field => getValue(a, field) === getValue(b, field))
 }
 
 /**
- * Three-way merge of two versions that both started from `base`. Where both sides
+ * Three-way merge of two versions of one item that both started from `base`. Where both sides
  * changed a field differently, the remote value is used and the local one is
  * returned in `conflict`. An edit always beats a deletion.
  */
@@ -30,10 +35,10 @@ export function mergePlannerItem({ base, local, remote, conflict }: {
 
   const merged: Record<string, unknown> = { ...remote }
   const losing: Record<string, unknown> = { ...conflict }
-  for (const field of FIELDS) {
-    const before = base ? base[field] ?? null : undefined
-    const ours = local[field] ?? null
-    const theirs = remote[field] ?? null
+  for (const field of FIELDS[remote.type]) {
+    const before = base ? getValue(base, field) : undefined
+    const ours = getValue(local, field)
+    const theirs = getValue(remote, field)
     if (ours === theirs || ours === before) continue
 
     if (theirs === before) {
@@ -51,21 +56,25 @@ export function mergePlannerItem({ base, local, remote, conflict }: {
 
 export function applyPlannerConflict(item: PlannerItem, conflict: PlannerConflict): PlannerItem {
   const resolved: Record<string, unknown> = { ...item }
-  for (const field of FIELDS) {
+  for (const field of FIELDS[item.type]) {
     const value = conflict[field]
     if (value !== undefined) resolved[field] = value ?? emptyValue(field)
   }
   return resolved as PlannerItem
 }
 
-function emptyValue(field: (typeof FIELDS)[number]) {
+function getValue(item: PlannerItem, field: Field): string | null {
+  return (item as PlannerConflict)[field] ?? null
+}
+
+function emptyValue(field: Field) {
   return field === "description" || field === "dueDate" ? undefined : null
 }
 
 /** Drops values that no longer differ from the item. */
 function openConflict(item: PlannerItem, conflict: PlannerConflict): PlannerConflict | undefined {
   const open = Object.entries(conflict).filter(
-    ([field, value]) => (item[field as keyof PlannerConflict] ?? null) !== value
+    ([field, value]) => getValue(item, field as Field) !== value
   )
   return open.length ? Object.fromEntries(open) : undefined
 }

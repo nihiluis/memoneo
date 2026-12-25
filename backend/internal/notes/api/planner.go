@@ -23,29 +23,21 @@ type PlannerItemResponse struct {
 	Deleted   bool   `json:"deleted" validate:"required"`
 }
 
-// listPlannerItems godoc
-// @Summary List the user's planner items, including markers of deleted ones
-// @ID getPlannerItems
+// listTodos godoc
+// @Summary List the user's to-dos, including markers of deleted ones
+// @ID getPlannerTodos
 // @Security BearerAuth
 // @Produce json
 // @Success 200 {array} PlannerItemResponse
 // @Failure 401 {object} ErrorResponse
-// @Router /planner/items [get]
-func (api *API) listPlannerItems(c echo.Context) error {
-	items, err := api.notes.ListPlannerItems(c.Request().Context(), userID(c))
-	if err != nil {
-		return err
-	}
-	responses := make([]PlannerItemResponse, len(items))
-	for i, item := range items {
-		responses[i] = toPlannerItemResponse(item)
-	}
-	return c.JSON(http.StatusOK, responses)
+// @Router /planner/todos [get]
+func (api *API) listTodos(c echo.Context) error {
+	return api.listPlannerItems(c, notes.Todos)
 }
 
-// savePlannerItem godoc
-// @Summary Create, change or delete a planner item if it is still at the base version
-// @ID putPlannerItemsById
+// saveTodo godoc
+// @Summary Create, change or delete a to-do if it is still at the base version
+// @ID putPlannerTodosById
 // @Security BearerAuth
 // @Accept json
 // @Produce json
@@ -56,8 +48,54 @@ func (api *API) listPlannerItems(c echo.Context) error {
 // @Failure 404 {object} ErrorResponse "The base version is set but the item does not exist"
 // @Failure 409 {object} PlannerItemResponse "The stored item, which has another version"
 // @Failure 422 {object} ErrorResponse
-// @Router /planner/items/{id} [put]
-func (api *API) savePlannerItem(c echo.Context) error {
+// @Router /planner/todos/{id} [put]
+func (api *API) saveTodo(c echo.Context) error {
+	return api.savePlannerItem(c, notes.Todos)
+}
+
+// listGoals godoc
+// @Summary List the user's goals, including markers of deleted ones
+// @ID getPlannerGoals
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {array} PlannerItemResponse
+// @Failure 401 {object} ErrorResponse
+// @Router /planner/goals [get]
+func (api *API) listGoals(c echo.Context) error {
+	return api.listPlannerItems(c, notes.Goals)
+}
+
+// saveGoal godoc
+// @Summary Create, change or delete a goal if it is still at the base version
+// @ID putPlannerGoalsById
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path string true "Item id" format(uuid)
+// @Param item body PlannerItemInput true "Item"
+// @Success 200 {object} PlannerItemResponse
+// @Failure 401 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse "The base version is set but the item does not exist"
+// @Failure 409 {object} PlannerItemResponse "The stored item, which has another version"
+// @Failure 422 {object} ErrorResponse
+// @Router /planner/goals/{id} [put]
+func (api *API) saveGoal(c echo.Context) error {
+	return api.savePlannerItem(c, notes.Goals)
+}
+
+func (api *API) listPlannerItems(c echo.Context, table notes.PlannerTable) error {
+	items, err := api.notes.ListPlannerItems(c.Request().Context(), table, userID(c))
+	if err != nil {
+		return err
+	}
+	responses := make([]PlannerItemResponse, len(items))
+	for i, item := range items {
+		responses[i] = toPlannerItemResponse(item)
+	}
+	return c.JSON(http.StatusOK, responses)
+}
+
+func (api *API) savePlannerItem(c echo.Context, table notes.PlannerTable) error {
 	id, err := api.noteIDParam(c)
 	if err != nil {
 		return err
@@ -78,7 +116,7 @@ func (api *API) savePlannerItem(c echo.Context) error {
 		item.Payload, item.PayloadIV = "", ""
 	}
 
-	stored, saved, err := api.notes.SavePlannerItem(c.Request().Context(), item, *input.BaseVersion)
+	stored, saved, err := api.notes.SavePlannerItem(c.Request().Context(), table, item, *input.BaseVersion)
 	if err != nil {
 		return err
 	}

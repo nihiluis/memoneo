@@ -9,10 +9,19 @@ import (
 	"github.com/uptrace/bun"
 )
 
-// PlannerItem is an encrypted to-do or goal. Deleted items stay behind as
+// PlannerTable is where one kind of planner item is stored.
+type PlannerTable string
+
+const (
+	Todos PlannerTable = "todos"
+	Goals PlannerTable = "goals"
+)
+
+// PlannerItem is an encrypted to-do or goal. The tables have the same columns,
+// as everything that sets the two apart is in the payload. Deleted items stay behind as
 // markers without a payload, so that other devices learn about the deletion.
 type PlannerItem struct {
-	bun.BaseModel `bun:"table:planner_items,alias:planner_item"`
+	bun.BaseModel `bun:"alias:planner_item"`
 
 	UserID    string    `bun:"user_id,pk,type:uuid"`
 	ID        string    `bun:"id,pk,type:uuid"`
@@ -25,10 +34,11 @@ type PlannerItem struct {
 }
 
 // ListPlannerItems includes the markers of deleted items.
-func (store *Store) ListPlannerItems(ctx context.Context, userID string) ([]PlannerItem, error) {
+func (store *Store) ListPlannerItems(ctx context.Context, table PlannerTable, userID string) ([]PlannerItem, error) {
 	items := []PlannerItem{}
 	err := store.db.NewSelect().
 		Model(&items).
+		ModelTableExpr("? AS planner_item", bun.Ident(table)).
 		Where("planner_item.user_id = ?", userID).
 		Scan(ctx)
 	return items, err
@@ -38,18 +48,20 @@ func (store *Store) ListPlannerItems(ctx context.Context, userID string) ([]Plan
 // baseVersion, where 0 means that it must not exist yet. The check and the write
 // are a single statement, so concurrent writers cannot overwrite each other.
 // If saved is false, the returned item is the stored one, or nil if there is none.
-func (store *Store) SavePlannerItem(ctx context.Context, item PlannerItem, baseVersion int) (_ *PlannerItem, saved bool, err error) {
+func (store *Store) SavePlannerItem(ctx context.Context, table PlannerTable, item PlannerItem, baseVersion int) (_ *PlannerItem, saved bool, err error) {
 	result := new(PlannerItem)
 	if baseVersion == 0 {
 		item.Version = 1
 		err = store.db.NewInsert().
 			Model(&item).
+			ModelTableExpr("? AS planner_item", bun.Ident(table)).
 			On("CONFLICT (user_id, id) DO NOTHING").
 			Returning("*").
 			Scan(ctx, result)
 	} else {
 		err = store.db.NewUpdate().
 			Model((*PlannerItem)(nil)).
+			ModelTableExpr("? AS planner_item", bun.Ident(table)).
 			Set("payload = ?", item.Payload).
 			Set("payload_iv = ?", item.PayloadIV).
 			Set("deleted = ?", item.Deleted).
@@ -71,6 +83,7 @@ func (store *Store) SavePlannerItem(ctx context.Context, item PlannerItem, baseV
 	current := new(PlannerItem)
 	err = store.db.NewSelect().
 		Model(current).
+		ModelTableExpr("? AS planner_item", bun.Ident(table)).
 		Where("planner_item.user_id = ?", item.UserID).
 		Where("planner_item.id = ?", item.ID).
 		Scan(ctx)

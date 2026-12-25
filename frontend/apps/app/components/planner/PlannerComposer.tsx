@@ -30,7 +30,7 @@ export function PlannerComposer({
     return (
       <PlannerItemForm
         key={added}
-        initial={{ type, title: "", dueDate: defaultDueDate }}
+        initial={type === "todo" ? { type, title: "", dueDate: defaultDueDate } : { type, title: "" }}
         today={today}
         submitLabel={label}
         disabled={disabled}

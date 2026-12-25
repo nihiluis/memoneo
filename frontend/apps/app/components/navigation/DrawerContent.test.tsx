@@ -33,7 +33,7 @@ const { DrawerContent } = await import("./DrawerContent")
 const { fireEvent, render } = testingLibrary
 
 const noteContent = ["Note tree", "Note actions", "Voice recordings"]
-const item = (id: string, type: PlannerItem["type"], completedAt: string | null = null) =>
+const item = (id: string, type: PlannerItem["type"], completedAt: string | null = null): PlannerItem =>
   ({ id, type, title: id, createdAt: "2026-01-01", completedAt })
 const renderDrawer = () =>
   render(<Provider store={createStore()}><DrawerContent onOpenNoteOptions={vi.fn()} /></Provider>)
