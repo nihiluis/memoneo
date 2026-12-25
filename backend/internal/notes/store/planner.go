@@ -13,12 +13,13 @@ import (
 type PlannerTable string
 
 const (
-	Todos PlannerTable = "todos"
-	Goals PlannerTable = "goals"
+	Todos       PlannerTable = "todos"
+	Goals       PlannerTable = "goals"
+	GoalFolders PlannerTable = "goal_folders"
 )
 
-// PlannerItem is an encrypted to-do or goal. The tables have the same columns,
-// as everything that sets the two apart is in the payload. Deleted items stay behind as
+// PlannerItem is an encrypted to-do, goal or goal folder. The tables have the same columns,
+// as everything that sets them apart is in the payload. Deleted items stay behind as
 // markers without a payload, so that other devices learn about the deletion.
 type PlannerItem struct {
 	bun.BaseModel `bun:"alias:planner_item"`

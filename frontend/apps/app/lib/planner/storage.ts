@@ -1,7 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { randomUUID } from "expo-crypto"
 
-import type { Goal, PlannerConflict, PlannerEntry, PlannerItem, PlannerItemRef, PlannerItemType, Todo } from "./items"
+import type { GoalPlacement } from "./goalTree"
+import type { Goal, GoalFolder, PlannerConflict, PlannerEntry, PlannerItem, PlannerItemRef, PlannerItemType, Todo } from "./items"
 import { withPlannerLock } from "./lock"
 import {
   applyPlannerConflict,
@@ -13,7 +14,9 @@ import {
 const KEY_PREFIXES: Record<PlannerItemType, string> = {
   todo: "memoneo:planner:todo:",
   goal: "memoneo:planner:goal:",
+  folder: "memoneo:planner:goal-folder:",
 }
+const ALL_TYPES: PlannerItemType[] = ["todo", "goal", "folder"]
 const OWNER_KEY = "memoneo:planner:owner"
 
 /** Everything about an item is one stored value, so that it is always saved together. */
@@ -33,18 +36,20 @@ export type PlannerRecord = {
 
 export type ItemDraft =
   | Pick<Todo, "type" | "title" | "description" | "dueDate">
-  | Pick<Goal, "type" | "title" | "description">
+  | Pick<Goal, "type" | "title" | "description" | "folderId">
+  | Pick<GoalFolder, "type" | "title" | "description" | "parentId">
 
 export type PlannerChange =
   | { action: "add"; draft: ItemDraft }
   /** `original` is what the editor opened with, as a sync may have changed the item since. */
   | { action: "edit"; original: PlannerItem; draft: ItemDraft }
-  | { action: "complete" | "reopen" | "delete"; item: PlannerItemRef }
+  | { action: "complete" | "reopen" | "hide" | "unhide" | "delete"; item: PlannerItemRef }
+  | { action: "move"; placements: GoalPlacement[] }
   | { action: "resolve"; item: PlannerItemRef; use: "current" | "other" }
 
 export async function listPlannerItems(): Promise<PlannerEntry[]> {
   const [records, ownerId] = await Promise.all([
-    listPlannerRecords(["todo", "goal"]),
+    listPlannerRecords(ALL_TYPES),
     AsyncStorage.getItem(OWNER_KEY),
   ])
   return records
@@ -57,12 +62,37 @@ export async function savePlannerChange(change: PlannerChange): Promise<void> {
     await addPlannerItem(change.draft)
     return
   }
+  if (change.action === "move") {
+    for (const { id, folderId, order } of change.placements) {
+      await updatePlannerRecord({ type: "goal", id }, record =>
+        record && { ...record, item: { ...record.item, folderId, order } as Goal }
+      )
+    }
+    return
+  }
+  if (change.action === "delete" && change.item.type === "folder") await emptyFolder(change.item.id)
 
   const ref = change.action === "edit" ? change.original : change.item
   await updatePlannerRecord(ref, record => {
     if (!record || record.deleted) throw new Error("This planner item could not be found.")
     return changeRecord(record, change)
   })
+}
+
+/** Moves the content of a folder to where the folder is. */
+async function emptyFolder(id: string) {
+  const items = await listPlannerItems()
+  const folder = items.find((item): item is GoalFolder => item.type === "folder" && item.id === id)
+  for (const item of items) {
+    const patch =
+      item.type === "goal" && item.folderId === id ? { folderId: folder?.parentId }
+      : item.type === "folder" && item.parentId === id ? { parentId: folder?.parentId }
+      : undefined
+    if (!patch) continue
+    await updatePlannerRecord(item, record =>
+      record && { ...record, item: { ...record.item, ...patch } as PlannerItem }
+    )
+  }
 }
 
 export async function addPlannerItem(draft: ItemDraft): Promise<PlannerItem> {
@@ -79,7 +109,7 @@ export async function addPlannerItem(draft: ItemDraft): Promise<PlannerItem> {
 
 function changeRecord(
   record: PlannerRecord,
-  change: Exclude<PlannerChange, { action: "add" }>
+  change: Exclude<PlannerChange, { action: "add" | "move" }>
 ): PlannerRecord | undefined {
   const { item, conflict } = record
   switch (change.action) {
@@ -96,6 +126,9 @@ function changeRecord(
       return { ...record, item: { ...item, completedAt: item.completedAt ?? new Date().toISOString() } }
     case "reopen":
       return { ...record, item: { ...item, completedAt: null } }
+    case "hide":
+    case "unhide":
+      return { ...record, item: { ...item, hidden: change.action === "hide" || undefined } as PlannerItem }
     case "delete":
       // Without an account nothing can have been uploaded, so no marker is needed.
       return record.ownerId ? { ...record, deleted: true, conflict: undefined } : undefined
@@ -136,7 +169,7 @@ export function updatePlannerRecord(
 /** Shows this account's items on the device, giving it those made before anyone signed in. */
 export async function claimPlannerItems(userId: string) {
   await AsyncStorage.setItem(OWNER_KEY, userId)
-  for (const record of await listPlannerRecords(["todo", "goal"])) {
+  for (const record of await listPlannerRecords(ALL_TYPES)) {
     if (record.ownerId) continue
     await updatePlannerRecord(record.item, current =>
       current && { ...current, ownerId: current.ownerId ?? userId }

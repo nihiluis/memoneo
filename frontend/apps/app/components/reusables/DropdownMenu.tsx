@@ -127,11 +127,15 @@ const DropdownMenuContent = React.forwardRef<
   DropdownMenuContentProps
 >(({ children, className, portalClassName, style, ...props }, ref) => {
   const { anchor, isOpen, close } = useDropdownMenu()
-  const windowWidth = Dimensions.get("window").width
+  const { width: windowWidth, height: windowHeight } = Dimensions.get("window")
   const menuLeft = anchor
     ? Math.max(8, Math.min(anchor.x + anchor.width - MENU_WIDTH, windowWidth - MENU_WIDTH - 8))
     : windowWidth - MENU_WIDTH - 16
-  const menuTop = anchor ? anchor.y + anchor.height + 4 : 112
+  // Opens upwards in the lower part of the window, where it could be cut off.
+  const placement =
+    anchor && anchor.y > windowHeight * 0.6
+      ? { bottom: windowHeight - anchor.y + 4 }
+      : { top: anchor ? anchor.y + anchor.height + 4 : 112 }
 
   return (
     <Modal
@@ -149,7 +153,7 @@ const DropdownMenuContent = React.forwardRef<
               "w-64 native:w-72 rounded-md border border-border bg-popover py-1 shadow-lg",
               className
             )}
-            style={[{ left: menuLeft, position: "absolute", top: menuTop }, style]}
+            style={[{ left: menuLeft, position: "absolute", ...placement }, style]}
             {...props}>
             {children}
           </View>

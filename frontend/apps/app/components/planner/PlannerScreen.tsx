@@ -13,8 +13,10 @@ import { savePlannerChange } from "@/lib/planner/storage"
 import { useOpenPlannerView } from "@/lib/planner/useOpenPlannerView"
 import { parsePlannerView, plannerViews } from "@/lib/planner/view"
 
-import { PlannerList } from "./PlannerList"
+import { GoalList } from "./GoalList"
+import { GoalViewMenu } from "./GoalViewMenu"
 import { PlannerStats } from "./PlannerStats"
+import { TodoList } from "./TodoList"
 
 export function PlannerScreen() {
   const { openDrawer, permanent } = useAppDrawer()
@@ -47,6 +49,7 @@ export function PlannerScreen() {
         <MText accessibilityRole="header" className="flex-1 text-lg font-semibold">
           {permanent ? plannerViews.find(({ id }) => id === view)?.title : "Planner"}
         </MText>
+        {view === "goal" && <GoalViewMenu />}
         {!permanent && <SyncStatus compact />}
       </View>
       {!permanent && (
@@ -65,7 +68,7 @@ export function PlannerScreen() {
         </View>
       )}
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-        <View className="w-full max-w-3xl self-center px-4 py-6">
+        <View className="w-full max-w-3xl px-4 py-6">
           {items.isPending && <ActivityIndicator accessibilityLabel="Loading planner" />}
           {items.isError && (
             <View className="items-start gap-2">
@@ -81,13 +84,15 @@ export function PlannerScreen() {
           {items.data && (
             view === "stats"
               ? <PlannerStats items={items.data} />
-              : <PlannerList
-                  key={view}
-                  items={items.data}
-                  view={view}
-                  saving={change.isPending}
-                  onChange={change.mutate}
-                />
+              : view === "goal"
+                ? <GoalList
+                    items={items.data}
+                    saving={change.isPending}
+                    onChange={change.mutate}
+                    // A failure is shown above the list.
+                    onMove={placements => change.mutateAsync({ action: "move", placements }).catch(() => {})}
+                  />
+                : <TodoList items={items.data} saving={change.isPending} onChange={change.mutate} />
           )}
         </View>
       </ScrollView>

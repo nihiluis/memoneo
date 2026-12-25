@@ -18,11 +18,15 @@ function host(type: string) {
 
 export const Text = host("Text")
 export const View = host("View")
-export const Modal = host("Modal")
+const ModalHost = host("Modal")
+export const Modal = (props: HostProps) =>
+  props.visible === false ? null : React.createElement(ModalHost, props)
 export const Pressable = host("Pressable")
 export const TextInput = host("TextInput")
 export const ScrollView = host("ScrollView")
 export const ActivityIndicator = host("ActivityIndicator")
+
+export const Dimensions = { get: () => ({ width: 400, height: 800 }) }
 
 export const Platform = {
   OS: "ios",

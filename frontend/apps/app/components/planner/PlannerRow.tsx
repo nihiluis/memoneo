@@ -1,9 +1,10 @@
-import { CalendarDays } from "lucide-react-native"
+import { CalendarDays, CircleCheck } from "lucide-react-native"
+import type { ReactNode } from "react"
 import { Pressable, View } from "react-native"
 
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
-import { formatDueDate } from "@/lib/planner/dates"
+import { formatCompletionDate, formatDueDate } from "@/lib/planner/dates"
 import type { PlannerConflict, PlannerEntry } from "@/lib/planner/items"
 import type { PlannerChange } from "@/lib/planner/storage"
 
@@ -17,12 +18,14 @@ type RowProps = {
   hideDueDate?: boolean
   disabled: boolean
   editing: boolean
+  /** Shown at the end of the row. */
+  menu?: ReactNode
   onEdit: () => void
   onCancel: () => void
   onChange: (change: PlannerChange, options?: { onSuccess: () => void }) => void
 }
 
-export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit, onCancel, onChange }: RowProps) {
+export function PlannerRow({ item, today, hideDueDate, editing, menu, disabled, onEdit, onCancel, onChange }: RowProps) {
   if (editing) {
     return <PlannerItemEditor item={item} today={today} disabled={disabled} onCancel={onCancel} onChange={onChange} />
   }
@@ -53,7 +56,16 @@ export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit
             <MText className="text-sm text-muted-foreground" numberOfLines={2}>{item.description}</MText>
           )}
           {dueDate && !hideDueDate && <DueDate day={dueDate} today={today} overdue={!completed && dueDate < today} />}
+          {item.completedAt !== null && (
+            <View className="mt-0.5 flex-row items-center gap-1">
+              <CircleCheck size={14} color="#71717a" />
+              <MText className="text-sm text-muted-foreground">
+                {item.type === "goal" ? "Achieved" : "Completed"} {formatCompletionDate(item.completedAt, today)}
+              </MText>
+            </View>
+          )}
         </Pressable>
+        {menu}
       </View>
       {item.conflict && (
         <ItemConflict item={item} today={today} conflict={item.conflict} disabled={disabled} onChange={onChange} />

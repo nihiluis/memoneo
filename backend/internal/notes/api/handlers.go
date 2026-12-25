@@ -50,6 +50,8 @@ func (api *API) AddHandlers(e *echo.Echo, httpConfig *configs.HTTP, authConfig *
 	authed.PUT("/planner/todos/:id", api.saveTodo)
 	authed.GET("/planner/goals", api.listGoals)
 	authed.PUT("/planner/goals/:id", api.saveGoal)
+	authed.GET("/planner/goal-folders", api.listGoalFolders)
+	authed.PUT("/planner/goal-folders/:id", api.saveGoalFolder)
 }
 
 // health godoc

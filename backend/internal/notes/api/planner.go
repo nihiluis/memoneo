@@ -83,6 +83,36 @@ func (api *API) saveGoal(c echo.Context) error {
 	return api.savePlannerItem(c, notes.Goals)
 }
 
+// listGoalFolders godoc
+// @Summary List the user's goal folders, including markers of deleted ones
+// @ID getPlannerGoalFolders
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {array} PlannerItemResponse
+// @Failure 401 {object} ErrorResponse
+// @Router /planner/goal-folders [get]
+func (api *API) listGoalFolders(c echo.Context) error {
+	return api.listPlannerItems(c, notes.GoalFolders)
+}
+
+// saveGoalFolder godoc
+// @Summary Create, change or delete a goal folder if it is still at the base version
+// @ID putPlannerGoalFoldersById
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path string true "Item id" format(uuid)
+// @Param item body PlannerItemInput true "Item"
+// @Success 200 {object} PlannerItemResponse
+// @Failure 401 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse "The base version is set but the item does not exist"
+// @Failure 409 {object} PlannerItemResponse "The stored item, which has another version"
+// @Failure 422 {object} ErrorResponse
+// @Router /planner/goal-folders/{id} [put]
+func (api *API) saveGoalFolder(c echo.Context) error {
+	return api.savePlannerItem(c, notes.GoalFolders)
+}
+
 func (api *API) listPlannerItems(c echo.Context, table notes.PlannerTable) error {
 	items, err := api.notes.ListPlannerItems(c.Request().Context(), table, userID(c))
 	if err != nil {

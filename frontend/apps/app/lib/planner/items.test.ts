@@ -19,7 +19,7 @@ describe("planner items", () => {
       .toEqual({ open: [item, earlier], completed: [later, completed] })
   })
 
-  it("splits open to-dos by due date and leaves out goals, completed and undated ones", () => {
+  it("splits open to-dos by due date and leaves out goals and completed ones", () => {
     const due = (id: string, dueDate?: string, more: Partial<Todo> = {}): Todo =>
       ({ ...item, type: "todo", id, dueDate, ...more })
     const items: PlannerItem[] = [
@@ -27,13 +27,13 @@ describe("planner items", () => {
       due("late", "2026-12-24"), due("later still", "2026-11-30"), due("someday"),
       due("done", "2026-12-25", { completedAt: "2026-12-25" }), item,
     ]
-    const { overdue, today, upcoming } = getDueTodos(items, "2026-12-25")
+    const { overdue, today, upcoming, undated } = getDueTodos(items, "2026-12-25")
     expect(overdue.map(({ id }) => id)).toEqual(["later still", "late"])
     expect(today.map(({ id }) => id)).toEqual(["today"])
     expect(upcoming.map(({ id }) => id)).toEqual(["tomorrow", "later"])
-    expect(countOpenItems(items, "today", "2026-12-25")).toBe(3)
-    expect(countOpenItems(items, "upcoming", "2026-12-25")).toBe(2)
-    expect(countOpenItems(items, "todo", "2026-12-25")).toBe(6)
+    expect(undated.map(({ id }) => id)).toEqual(["someday"])
+    expect(countOpenItems(items, "todo")).toBe(6)
+    expect(countOpenItems([...items, { ...item, id: "secret", hidden: true }], "goal")).toBe(1)
   })
 
   it("groups current-year completions by local month and excludes reopened items and prior years", () => {

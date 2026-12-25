@@ -1,16 +1,17 @@
-import { useState } from "react"
 import { View } from "react-native"
 
-import { Button } from "@/components/reusables/Button"
+import { Accordion } from "@/components/reusables/Accordion"
 import { MText } from "@/components/reusables/MText"
+import { formatCompletionDate } from "@/lib/planner/dates"
 import { getPlannerStats, type PlannerItem } from "@/lib/planner/items"
+import { useToday } from "@/lib/planner/useToday"
 
 const monthName = new Intl.DateTimeFormat(undefined, { month: "long" })
 
 export function PlannerStats({ items }: { items: PlannerItem[] }) {
   const year = new Date().getFullYear()
   const { goals, todos, months } = getPlannerStats(items, year)
-  const [expandedMonth, setExpandedMonth] = useState<number>()
+  const today = useToday()
 
   return (
     <View className="gap-5">
@@ -19,7 +20,7 @@ export function PlannerStats({ items }: { items: PlannerItem[] }) {
           You reached {goals} {goals === 1 ? "goal" : "goals"} this year
         </MText>
         <MText className="text-muted-foreground">
-          You completed {todos} {todos === 1 ? "to-do" : "to-dos"} this year
+          You completed {todos} {todos === 1 ? "todo" : "todos"} this year
         </MText>
       </View>
       <View className="gap-2">
@@ -29,29 +30,24 @@ export function PlannerStats({ items }: { items: PlannerItem[] }) {
         )}
         {months.map((entries, month) => {
           if (!entries.length) return null
-          const expanded = expandedMonth === month
           const label = monthName.format(new Date(year, month, 1))
           return (
-            <View key={month} className="rounded-lg border border-border">
-              <Button
-                variant="ghost"
-                accessibilityLabel={`${label}, ${entries.length} completed`}
-                accessibilityState={{ expanded }}
-                className="justify-between"
-                onPress={() => setExpandedMonth(expanded ? undefined : month)}
-              >
-                <MText>{label}</MText>
-                <MText>{entries.length}</MText>
-              </Button>
-              {expanded && entries.map(item => (
+            <Accordion
+              key={month}
+              title={label}
+              detail={String(entries.length)}
+              accessibilityLabel={`${label}, ${entries.length} completed`}
+              className="rounded-lg border border-border"
+            >
+              {entries.map(item => (
                 <View key={item.id} className="gap-1 border-t border-border px-4 py-2">
                   <MText>{item.title}</MText>
                   <MText className="text-sm text-muted-foreground">
-                    {item.type === "goal" ? "Goal" : "To-do"}
+                    {item.type === "goal" ? "Goal achieved" : "Todo completed"} {formatCompletionDate(item.completedAt, today)}
                   </MText>
                 </View>
               ))}
-            </View>
+            </Accordion>
           )
         })}
       </View>

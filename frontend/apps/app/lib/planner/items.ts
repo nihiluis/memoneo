@@ -1,3 +1,4 @@
+import { getVisibleGoals } from "./goalTree"
 import type { PlannerView } from "./view"
 
 type PlannerItemBase = {
@@ -14,10 +15,23 @@ export type Todo = PlannerItemBase & {
   dueDate?: string
 }
 
-export type Goal = PlannerItemBase & { type: "goal" }
+export type Goal = PlannerItemBase & {
+  type: "goal"
+  folderId?: string
+  hidden?: boolean
+  /** Position among the goals of a folder, lowest first. Unset until the goal is moved. */
+  order?: number
+}
 
-/** To-dos and goals are stored and synced apart, but listed and edited in the same way. */
-export type PlannerItem = Todo | Goal
+/** Groups goals. Folders are never completed. */
+export type GoalFolder = PlannerItemBase & {
+  type: "folder"
+  parentId?: string
+  hidden?: boolean
+}
+
+/** Each type is stored and synced apart, but edited in the same way. */
+export type PlannerItem = Todo | Goal | GoalFolder
 export type PlannerItemType = PlannerItem["type"]
 /** Ids are only unique within a type. */
 export type PlannerItemRef = Pick<PlannerItem, "type" | "id">
@@ -55,7 +69,7 @@ export function getPlannerList<T extends PlannerItem>(items: T[], type: PlannerI
 
 type Due<T extends PlannerItem> = T & Todo & { dueDate: string }
 
-/** Open to-dos with a due date, earliest first. */
+/** Open to-dos by when they are due, earliest first. */
 export function getDueTodos<T extends PlannerItem>(items: T[], today: string) {
   const due = items
     .filter((item): item is Due<T> => item.type === "todo" && !isCompleted(item) && !!item.dueDate)
@@ -64,15 +78,14 @@ export function getDueTodos<T extends PlannerItem>(items: T[], today: string) {
     overdue: due.filter(item => item.dueDate < today),
     today: due.filter(item => item.dueDate === today),
     upcoming: due.filter(item => item.dueDate > today),
+    undated: getPlannerList(items, "todo").open.filter(item => item.type === "todo" && !item.dueDate),
   }
 }
 
 /** Number shown next to a view, or undefined if it has none. */
-export function countOpenItems(items: PlannerItem[], view: PlannerView, today: string) {
+export function countOpenItems(items: PlannerItem[], view: PlannerView) {
   if (view === "stats") return undefined
-  if (view === "todo" || view === "goal") return getPlannerList(items, view).open.length
-  const due = getDueTodos(items, today)
-  return view === "today" ? due.overdue.length + due.today.length : due.upcoming.length
+  return (view === "goal" ? getVisibleGoals(items) : getPlannerList(items, view)).open.length
 }
 
 export function getPlannerStats(items: PlannerItem[], year: number) {

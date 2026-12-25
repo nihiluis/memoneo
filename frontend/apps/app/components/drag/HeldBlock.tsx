@@ -1,4 +1,4 @@
-import { FileText, ListChecks } from "lucide-react-native"
+import { FileText, ListChecks, Target } from "lucide-react-native"
 import { StyleSheet } from "react-native"
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated"
 import { Path, Svg } from "react-native-svg"
@@ -10,6 +10,8 @@ import type { DragItem } from "./dragState"
 
 export const BLOCK_HEIGHT = 50
 export const BALL_SIZE = 46
+
+const icons = { note: FileText, line: ListChecks, goal: Target }
 
 export type BlockMotion = {
   x: SharedValue<number>
@@ -46,7 +48,7 @@ export function HeldBlock({ item, width, motion }: { item: DragItem; width: numb
     opacity: crumple.value,
     transform: [{ scale: 1.5 - crumple.value * 0.5 }],
   }))
-  const Icon = item.kind === "note" ? FileText : ListChecks
+  const Icon = icons[item.kind]
 
   return (
     <Animated.View pointerEvents="none" style={[styles.placement, { width }, placement]}>

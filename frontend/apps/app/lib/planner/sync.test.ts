@@ -24,13 +24,16 @@ vi.doMock("@/modules/enckey", () => ({
   },
 }))
 
-const servers = { todo: new Map<string, PlannerItemRow>(), goal: new Map<string, PlannerItemRow>() }
+const servers = {
+  todo: new Map<string, PlannerItemRow>(), goal: new Map<string, PlannerItemRow>(), folder: new Map<string, PlannerItemRow>(),
+}
+type ServerType = keyof typeof servers
 const server = servers.todo
 let uploads = 0
 let duringUpload: (() => Promise<unknown>) | undefined
 let loseReply = false
-const listRows = async (type: "todo" | "goal") => ({ data: [...servers[type].values()] })
-async function saveRow(type: "todo" | "goal", id: string, input: PlannerItemRowInput) {
+const listRows = async (type: ServerType) => ({ data: [...servers[type].values()] })
+async function saveRow(type: ServerType, id: string, input: PlannerItemRowInput) {
   uploads++
   const hook = duringUpload
   duringUpload = undefined
@@ -54,8 +57,10 @@ vi.doMock("@memoneo/shared", () => ({
   createApiClient: () => ({
     getTodos: () => listRows("todo"),
     getGoals: () => listRows("goal"),
+    getGoalFolders: () => listRows("folder"),
     saveTodo: (id: string, input: PlannerItemRowInput) => saveRow("todo", id, input),
     saveGoal: (id: string, input: PlannerItemRowInput) => saveRow("goal", id, input),
+    saveGoalFolder: (id: string, input: PlannerItemRowInput) => saveRow("folder", id, input),
   }),
 }))
 
@@ -90,6 +95,7 @@ describe("planner sync", () => {
     devices.laptop.clear()
     servers.todo.clear()
     servers.goal.clear()
+    servers.folder.clear()
     uploads = 0
     duringUpload = undefined
     loseReply = false
@@ -113,6 +119,30 @@ describe("planner sync", () => {
     await sync()
     expect(await listPlannerItems()).toEqual(items)
     expect(uploads).toBe(2)
+  })
+
+  it("syncs folders with their goals, and keeps the goals when a folder is deleted", async () => {
+    const find = async (title: string) => (await listPlannerItems()).find(item => item.title === title)!
+    await savePlannerChange({ action: "add", draft: { type: "folder", title: "Work" } })
+    const work = await find("Work")
+    await savePlannerChange({ action: "add", draft: { type: "folder", title: "2027", parentId: work.id } })
+    const year = await find("2027")
+    await savePlannerChange({ action: "add", draft: { type: "goal", title: "Publish", folderId: year.id } })
+    await savePlannerChange({ action: "hide", item: work })
+    await sync()
+
+    on("laptop"); await sync()
+    expect(await find("Work")).toMatchObject({ type: "folder", hidden: true })
+    expect(await find("Publish")).toMatchObject({ folderId: year.id })
+    await savePlannerChange({ action: "move", placements: [{ id: (await find("Publish")).id, folderId: year.id, order: 5 }] })
+    await savePlannerChange({ action: "delete", item: year })
+    await savePlannerChange({ action: "unhide", item: work })
+    await sync()
+
+    on("phone"); await sync()
+    expect(await find("2027")).toBeUndefined()
+    expect((await find("Work"))).not.toHaveProperty("hidden")
+    expect(await find("Publish")).toMatchObject({ folderId: work.id, order: 5 })
   })
 
   it("keeps fields it does not know when editing", async () => {

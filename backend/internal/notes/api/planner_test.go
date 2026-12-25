@@ -26,7 +26,7 @@ func newPlannerTestServer(t *testing.T) *testServer {
 		t.Fatal(err)
 	}
 	defer store.DB.Close()
-	if _, err := store.DB.ExecContext(context.Background(), "TRUNCATE todos, goals"); err != nil {
+	if _, err := store.DB.ExecContext(context.Background(), "TRUNCATE todos, goals, goal_folders"); err != nil {
 		t.Fatal(err)
 	}
 	return s
@@ -60,7 +60,7 @@ func TestPlannerValidation(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"/planner/todos", "/planner/goals"} {
+	for _, path := range []string{"/planner/todos", "/planner/goals", "/planner/goal-folders"} {
 		if rec := s.do(t, http.MethodGet, path, "", nil, nil); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("%s: status = %d, want 401", path, rec.Code)
 		}
@@ -115,14 +115,14 @@ func TestPlannerKeepsTodosAndGoalsApart(t *testing.T) {
 	s := newPlannerTestServer(t)
 	token := s.token(t, userA)
 
-	for _, kind := range []string{"todos", "goals"} {
+	for _, kind := range []string{"todos", "goals", "goal-folders"} {
 		// The same id is free in the other table.
 		rec := s.do(t, http.MethodPut, "/planner/"+kind+"/"+noteID, token, plannerInput(0, kind), nil)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s: status = %d (%s)", kind, rec.Code, rec.Body.String())
 		}
 	}
-	for _, kind := range []string{"todos", "goals"} {
+	for _, kind := range []string{"todos", "goals", "goal-folders"} {
 		var listed []PlannerItemResponse
 		s.do(t, http.MethodGet, "/planner/"+kind, token, nil, &listed)
 		if len(listed) != 1 || listed[0].Payload != kind {

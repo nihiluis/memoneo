@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { addDays, formatDueDate, getMonthWeeks, getNextMonday, toDay } from "./dates"
+import { addDays, formatCompletionDate, formatDueDate, getMonthWeeks, getNextMonday, toDay } from "./dates"
 
 describe("planner dates", () => {
   it("uses the local day and moves across months, years and leap days", () => {
@@ -25,6 +25,13 @@ describe("planner dates", () => {
     )
     expect(formatDueDate("2026-12-01", today)).not.toContain("2026")
     expect(formatDueDate("2027-01-01", today)).toContain("2027")
+  })
+
+  it("names the local day of a completion", () => {
+    const at = (month: number, day: number) => new Date(2026, month, day, 23, 59).toISOString()
+    expect(formatCompletionDate(at(11, 25), "2026-12-25")).toBe("today")
+    expect(formatCompletionDate(at(11, 24), "2026-12-25")).toBe("yesterday")
+    expect(formatCompletionDate(at(10, 1), "2026-12-25")).toBe(formatDueDate("2026-11-01", "2026-12-25"))
   })
 
   it("lays out months in weeks from Monday", () => {

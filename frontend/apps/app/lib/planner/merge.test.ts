@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { Goal, PlannerItem, Todo } from "./items"
-import { applyPlannerConflict, mergePlannerItem } from "./merge"
+import { applyPlannerConflict, isSamePlannerItem, mergePlannerItem } from "./merge"
 
 const base: Todo = {
   id: "1", type: "todo", title: "Paint", description: "Hallway", createdAt: "2026-01-01", completedAt: null,
@@ -46,6 +46,13 @@ describe("mergePlannerItem", () => {
     const goal: Goal = { id: "1", type: "goal", title: "Publish", createdAt: "2026-01-01", completedAt: null }
     expect(mergePlannerItem({ base: goal, local: { ...goal, title: "Launch" }, remote: { ...goal, description: "Site" } }))
       .toEqual({ item: { ...goal, title: "Launch", description: "Site" } })
+  })
+
+  it("merges the place and visibility of goals without asking", () => {
+    const goal: Goal = { id: "1", type: "goal", title: "Publish", createdAt: "2026-01-01", completedAt: null, order: 1 }
+    expect(mergePlannerItem({ base: goal, local: { ...goal, order: 2, hidden: true }, remote: { ...goal, folderId: "a", order: 3 } }))
+      .toEqual({ item: { ...goal, folderId: "a", order: 3, hidden: true } })
+    expect(isSamePlannerItem(goal, { ...goal, order: 2 })).toBe(false)
   })
 
   it("keeps earlier conflicts until they no longer differ", () => {
