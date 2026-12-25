@@ -17,21 +17,25 @@ type PlannerItemFormProps = {
   onSubmit: (draft: ItemDraft) => void
   onCancel: () => void
   /** Rarely used actions, shown after pressing “More”. */
-  renderMore?: (draft: ItemDraft) => ReactNode
+  more?: ReactNode
 }
 
 export function PlannerItemForm({
-  initial, today, submitLabel, disabled, onSubmit, onCancel, renderMore,
+  initial, today, submitLabel, disabled, onSubmit, onCancel, more,
 }: PlannerItemFormProps) {
   const [title, setTitle] = useState(initial.title)
   const [description, setDescription] = useState(initial.description ?? "")
-  const [dueDate, setDueDate] = useState(initial.dueDate)
+  const [dueDate, setDueDate] = useState(initial.type === "todo" ? initial.dueDate : undefined)
   const [panel, setPanel] = useState<"date" | "more">()
-  const draft: ItemDraft = { type: initial.type, title, description, dueDate }
   const submitDisabled = disabled || !title.trim()
 
   function submit() {
-    if (!submitDisabled) onSubmit(draft)
+    if (submitDisabled) return
+    onSubmit(
+      initial.type === "todo"
+        ? { type: "todo", title, description, dueDate }
+        : { type: "goal", title, description }
+    )
   }
 
   function cancelOnEscape(event: { nativeEvent: { key: string } }) {
@@ -79,7 +83,7 @@ export function PlannerItemForm({
             </MText>
           </Button>
         )}
-        {renderMore && (
+        {more && (
           <Button
             isIconOnly
             variant="ghost"
@@ -111,7 +115,7 @@ export function PlannerItemForm({
         />
       )}
       {panel === "more" && (
-        <View className="flex-row flex-wrap gap-2 border-t border-border pt-3">{renderMore?.(draft)}</View>
+        <View className="flex-row flex-wrap gap-2 border-t border-border pt-3">{more}</View>
       )}
     </View>
   )

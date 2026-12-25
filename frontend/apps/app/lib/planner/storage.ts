@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { randomUUID } from "expo-crypto"
 
-import type { PlannerConflict, PlannerEntry, PlannerItem } from "./items"
+import type { Goal, PlannerConflict, PlannerEntry, PlannerItem, PlannerItemRef, PlannerItemType, Todo } from "./items"
 import { withPlannerLock } from "./lock"
 import {
   applyPlannerConflict,
@@ -10,7 +10,10 @@ import {
   type PlannerItemState,
 } from "./merge"
 
-const ITEM_KEY_PREFIX = "memoneo:planner:item:"
+const KEY_PREFIXES: Record<PlannerItemType, string> = {
+  todo: "memoneo:planner:todo:",
+  goal: "memoneo:planner:goal:",
+}
 const OWNER_KEY = "memoneo:planner:owner"
 
 /** Everything about an item is one stored value, so that it is always saved together. */
@@ -28,17 +31,22 @@ export type PlannerRecord = {
   ownerId?: string
 }
 
-export type ItemDraft = Pick<PlannerItem, "type" | "title" | "description" | "dueDate">
+export type ItemDraft =
+  | Pick<Todo, "type" | "title" | "description" | "dueDate">
+  | Pick<Goal, "type" | "title" | "description">
 
 export type PlannerChange =
   | { action: "add"; draft: ItemDraft }
   /** `original` is what the editor opened with, as a sync may have changed the item since. */
-  | { action: "edit"; id: string; original: PlannerItem; draft: ItemDraft }
-  | { action: "complete" | "reopen" | "delete"; id: string }
-  | { action: "resolve"; id: string; use: "current" | "other" }
+  | { action: "edit"; original: PlannerItem; draft: ItemDraft }
+  | { action: "complete" | "reopen" | "delete"; item: PlannerItemRef }
+  | { action: "resolve"; item: PlannerItemRef; use: "current" | "other" }
 
 export async function listPlannerItems(): Promise<PlannerEntry[]> {
-  const [records, ownerId] = await Promise.all([listPlannerRecords(), AsyncStorage.getItem(OWNER_KEY)])
+  const [records, ownerId] = await Promise.all([
+    listPlannerRecords(["todo", "goal"]),
+    AsyncStorage.getItem(OWNER_KEY),
+  ])
   return records
     .filter(record => !record.deleted && (!record.ownerId || record.ownerId === ownerId))
     .map(({ item, conflict }) => (conflict ? { ...item, conflict } : item))
@@ -53,11 +61,12 @@ export async function savePlannerChange(change: PlannerChange): Promise<void> {
       completedAt: null,
     }
     const ownerId = (await AsyncStorage.getItem(OWNER_KEY)) ?? undefined
-    await updatePlannerRecord(item.id, () => ({ item, base: null, baseVersion: 0, ownerId }))
+    await updatePlannerRecord(item, () => ({ item, base: null, baseVersion: 0, ownerId }))
     return
   }
 
-  await updatePlannerRecord(change.id, record => {
+  const ref = change.action === "edit" ? change.original : change.item
+  await updatePlannerRecord(ref, record => {
     if (!record || record.deleted) throw new Error("This planner item could not be found.")
     return changeRecord(record, change)
   })
@@ -72,7 +81,7 @@ function changeRecord(
     case "edit": {
       const merged = mergePlannerItem({
         base: change.original,
-        local: { ...change.original, ...normalizeDraft(change.draft) },
+        local: { ...change.original, ...normalizeDraft(change.draft) } as PlannerItem,
         remote: item,
         conflict,
       })
@@ -94,24 +103,27 @@ function changeRecord(
   }
 }
 
-export async function listPlannerRecords(): Promise<PlannerRecord[]> {
-  const keys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith(ITEM_KEY_PREFIX))
+export async function listPlannerRecords(types: PlannerItemType[]): Promise<PlannerRecord[]> {
+  const keys = (await AsyncStorage.getAllKeys()).filter(key =>
+    types.some(type => key.startsWith(KEY_PREFIXES[type]))
+  )
   if (!keys.length) return []
 
   const entries = await AsyncStorage.multiGet(keys)
-  return entries.flatMap(([, value]) => (value === null ? [] : [parseRecord(value)]))
+  return entries.flatMap(([, value]) => (value === null ? [] : [JSON.parse(value) as PlannerRecord]))
 }
 
 /** Reads and writes a record in one step; returning undefined removes it. */
 export function updatePlannerRecord(
-  id: string,
+  { type, id }: PlannerItemRef,
   update: (record: PlannerRecord | undefined) => PlannerRecord | undefined
 ): Promise<PlannerRecord | undefined> {
+  const key = KEY_PREFIXES[type] + id
   return withPlannerLock("write", async () => {
-    const value = await AsyncStorage.getItem(ITEM_KEY_PREFIX + id)
-    const record = update(value === null ? undefined : parseRecord(value))
-    if (record) await AsyncStorage.setItem(ITEM_KEY_PREFIX + id, JSON.stringify(record))
-    else if (value !== null) await AsyncStorage.removeItem(ITEM_KEY_PREFIX + id)
+    const value = await AsyncStorage.getItem(key)
+    const record = update(value === null ? undefined : (JSON.parse(value) as PlannerRecord))
+    if (record) await AsyncStorage.setItem(key, JSON.stringify(record))
+    else if (value !== null) await AsyncStorage.removeItem(key)
     return record
   })
 }
@@ -119,9 +131,9 @@ export function updatePlannerRecord(
 /** Shows this account's items on the device, giving it those made before anyone signed in. */
 export async function claimPlannerItems(userId: string) {
   await AsyncStorage.setItem(OWNER_KEY, userId)
-  for (const record of await listPlannerRecords()) {
+  for (const record of await listPlannerRecords(["todo", "goal"])) {
     if (record.ownerId) continue
-    await updatePlannerRecord(record.item.id, current =>
+    await updatePlannerRecord(record.item, current =>
       current && { ...current, ownerId: current.ownerId ?? userId }
     )
   }
@@ -138,17 +150,5 @@ export function getRecordState(record: PlannerRecord): PlannerItemState {
 function normalizeDraft(draft: ItemDraft): ItemDraft {
   const title = draft.title.trim()
   if (!title) throw new Error("Enter a title.")
-  return {
-    type: draft.type,
-    title,
-    description: draft.description?.trim() || undefined,
-    // Only to-dos are due on a day.
-    dueDate: draft.type === "todo" ? draft.dueDate : undefined,
-  }
-}
-
-function parseRecord(value: string): PlannerRecord {
-  const parsed = JSON.parse(value) as PlannerRecord | PlannerItem
-  // Items saved before sync existed were stored without a record around them.
-  return "item" in parsed ? parsed : { item: parsed, base: null, baseVersion: 0 }
+  return { ...draft, title, description: draft.description?.trim() || undefined }
 }

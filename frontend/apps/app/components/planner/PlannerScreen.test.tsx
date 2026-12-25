@@ -55,7 +55,7 @@ function renderPlanner() {
 }
 
 describe("PlannerScreen", () => {
-  it("adds items, moves them between views, and counts and reopens completions after reload", async () => {
+  it("adds items, edits them, and counts and reopens completions after reload", async () => {
     const screen = await renderPlanner()
 
     await fireEvent.press(await screen.findByLabelText("Add to-do"))
@@ -69,17 +69,8 @@ describe("PlannerScreen", () => {
     await fireEvent.press(screen.getByText("Add goal"))
     await fireEvent.press(await screen.findByLabelText("Edit Publish the portfolio"))
     await fireEvent.changeText(screen.getByLabelText("Description"), "Put the site online")
-    await fireEvent.press(screen.getByLabelText("More"))
-    await fireEvent.press(screen.getByText("Turn into to-do"))
-    await screen.findByText("No open goals.")
-
-    await fireEvent.press(screen.getByText("To-dos"))
-    expect(screen.getByText("Put the site online")).toBeTruthy()
-    await fireEvent.press(screen.getByLabelText("Edit Publish the portfolio"))
-    await fireEvent.press(screen.getByLabelText("More"))
-    await fireEvent.press(screen.getByText("Turn into goal"))
-    await screen.findByText("No open to-dos.")
-    await fireEvent.press(screen.getByText("Goals"))
+    await fireEvent.press(screen.getByText("Save"))
+    await screen.findByText("Put the site online")
     await fireEvent.press(screen.getByLabelText("Mark achieved Publish the portfolio"))
     await screen.findByText("Achieved (1)")
 
@@ -148,7 +139,7 @@ describe("PlannerScreen", () => {
   it("lets you choose between conflicting edits, and deletes items", async () => {
     view = "todo"
     permanent = false
-    const key = "memoneo:planner:item:dentist"
+    const key = "memoneo:planner:todo:dentist"
     const item = { id: "dentist", type: "todo", title: "Call dentist", createdAt: "2026-01-01", completedAt: null }
     values.set("memoneo:planner:owner", "user-1")
     values.set(key, JSON.stringify({ item, base: item, baseVersion: 2, ownerId: "user-1", conflict: { title: "Book dentist" } }))

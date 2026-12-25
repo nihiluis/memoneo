@@ -158,15 +158,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/planner/items": {
+    "/planner/goals": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the user's planner items, including markers of deleted ones */
-        get: operations["getPlannerItems"];
+        /** List the user's goals, including markers of deleted ones */
+        get: operations["getPlannerGoals"];
         put?: never;
         post?: never;
         delete?: never;
@@ -175,7 +175,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/planner/items/{id}": {
+    "/planner/goals/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -183,8 +183,42 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Create, change or delete a planner item if it is still at the base version */
-        put: operations["putPlannerItemsById"];
+        /** Create, change or delete a goal if it is still at the base version */
+        put: operations["putPlannerGoalsById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planner/todos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the user's to-dos, including markers of deleted ones */
+        get: operations["getPlannerTodos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planner/todos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Create, change or delete a to-do if it is still at the base version */
+        put: operations["putPlannerTodosById"];
         post?: never;
         delete?: never;
         options?: never;
@@ -726,7 +760,7 @@ export interface operations {
             };
         };
     };
-    getPlannerItems: {
+    getPlannerGoals: {
         parameters: {
             query?: never;
             header?: never;
@@ -755,7 +789,100 @@ export interface operations {
             };
         };
     };
-    putPlannerItemsById: {
+    putPlannerGoalsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Item id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Item */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["api.PlannerItemInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.PlannerItemResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description The base version is set but the item does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+            /** @description The stored item, which has another version */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.PlannerItemResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+        };
+    };
+    getPlannerTodos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.PlannerItemResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api.ErrorResponse"];
+                };
+            };
+        };
+    };
+    putPlannerTodosById: {
         parameters: {
             query?: never;
             header?: never;

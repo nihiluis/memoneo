@@ -24,8 +24,8 @@ export type NoteFileData = JsonResponse<operations["putNotesByIdFile"]>
 export type NoteFileDataInput = JsonRequestBody<operations["putNotesByIdFile"]>
 export type NoteIdAndTitle = JsonResponse<operations["getNotesIds"]>[number]
 
-export type PlannerItemRow = JsonResponse<operations["getPlannerItems"]>[number]
-export type PlannerItemRowInput = JsonRequestBody<operations["putPlannerItemsById"]>
+export type PlannerItemRow = JsonResponse<operations["getPlannerTodos"]>[number]
+export type PlannerItemRowInput = JsonRequestBody<operations["putPlannerTodosById"]>
 /** `conflict` carries the stored item, which is no longer at the base version. */
 export type PlannerItemSave =
   | { status: "saved" | "conflict"; item: PlannerItemRow }
@@ -126,19 +126,31 @@ export class MemoneoApiClient {
     return { data: returning }
   }
 
-  async getPlannerItems(): Promise<ApiResult<PlannerItemRow[]>> {
-    return this.request(this.client.GET("/planner/items"))
+  async getTodos(): Promise<ApiResult<PlannerItemRow[]>> {
+    return this.request(this.client.GET("/planner/todos"))
   }
 
-  async savePlannerItem(
-    id: string,
-    item: PlannerItemRowInput
+  async getGoals(): Promise<ApiResult<PlannerItemRow[]>> {
+    return this.request(this.client.GET("/planner/goals"))
+  }
+
+  async saveTodo(id: string, item: PlannerItemRowInput): Promise<ApiResult<PlannerItemSave>> {
+    return this.savePlannerItem(
+      this.client.PUT("/planner/todos/{id}", { params: { path: { id } }, body: item })
+    )
+  }
+
+  async saveGoal(id: string, item: PlannerItemRowInput): Promise<ApiResult<PlannerItemSave>> {
+    return this.savePlannerItem(
+      this.client.PUT("/planner/goals/{id}", { params: { path: { id } }, body: item })
+    )
+  }
+
+  private async savePlannerItem(
+    request: Promise<OpenApiResult<PlannerItemRow>>
   ): Promise<ApiResult<PlannerItemSave>> {
     try {
-      const { data, error, response } = await this.client.PUT("/planner/items/{id}", {
-        params: { path: { id } },
-        body: item,
-      })
+      const { data, error, response } = await request
       if (data) return { data: { status: "saved", item: data } }
       if (response.status === 409) {
         return { data: { status: "conflict", item: error as PlannerItemRow } }

@@ -1,21 +1,29 @@
 import type { PlannerView } from "./view"
 
-export type PlannerItemType = "todo" | "goal"
-
-export type PlannerItem = {
+type PlannerItemBase = {
   id: string
-  type: PlannerItemType
   title: string
   description?: string
-  /** Day a to-do is due, as `YYYY-MM-DD`. */
-  dueDate?: string
   createdAt: string
   completedAt: string | null
 }
 
+export type Todo = PlannerItemBase & {
+  type: "todo"
+  /** Day the to-do is due, as `YYYY-MM-DD`. */
+  dueDate?: string
+}
+
+export type Goal = PlannerItemBase & { type: "goal" }
+
+/** To-dos and goals are stored and synced apart, but listed and edited in the same way. */
+export type PlannerItem = Todo | Goal
+export type PlannerItemType = PlannerItem["type"]
+/** Ids are only unique within a type. */
+export type PlannerItemRef = Pick<PlannerItem, "type" | "id">
+
 /** This device's values for fields that another device changed differently. */
 export type PlannerConflict = {
-  type?: PlannerItemType
   title?: string
   description?: string | null
   dueDate?: string | null
@@ -31,7 +39,7 @@ function isCompleted<T extends PlannerItem>(item: T): item is Completed<T> {
   return item.completedAt !== null
 }
 
-function newestCompletionFirst(a: CompletedItem, b: CompletedItem) {
+function newestCompletionFirst(a: { completedAt: string }, b: { completedAt: string }) {
   return b.completedAt.localeCompare(a.completedAt)
 }
 
@@ -45,7 +53,7 @@ export function getPlannerList<T extends PlannerItem>(items: T[], type: PlannerI
   }
 }
 
-type Due<T extends PlannerItem> = T & { dueDate: string }
+type Due<T extends PlannerItem> = T & Todo & { dueDate: string }
 
 /** Open to-dos with a due date, earliest first. */
 export function getDueTodos<T extends PlannerItem>(items: T[], today: string) {

@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest"
 
-import type { PlannerItem } from "./items"
+import type { Goal, PlannerItem, Todo } from "./items"
 import { applyPlannerConflict, mergePlannerItem } from "./merge"
 
-const base: PlannerItem = {
+const base: Todo = {
   id: "1", type: "todo", title: "Paint", description: "Hallway", createdAt: "2026-01-01", completedAt: null,
 }
-const merge = (local: Partial<PlannerItem> | null, remote: Partial<PlannerItem> | null, from: PlannerItem | null = base) =>
+const merge = (local: Partial<Todo> | null, remote: Partial<Todo> | null, from: PlannerItem | null = base) =>
   mergePlannerItem({ base: from, local: local && { ...base, ...local }, remote: remote && { ...base, ...remote } })
 
 describe("mergePlannerItem", () => {
   it("takes changes from either side, and combines changes to different fields", () => {
     expect(merge({ title: "Local" }, {})).toEqual({ item: { ...base, title: "Local" } })
     expect(merge({}, { title: "Remote" })).toEqual({ item: { ...base, title: "Remote" } })
-    expect(merge({ title: "Local", description: undefined }, { completedAt: "2026-02-01", type: "goal" }))
-      .toEqual({ item: { ...base, title: "Local", description: undefined, completedAt: "2026-02-01", type: "goal" } })
+    expect(merge({ title: "Local", description: undefined }, { completedAt: "2026-02-01" }))
+      .toEqual({ item: { ...base, title: "Local", description: undefined, completedAt: "2026-02-01" } })
   })
 
   it("has no conflict when both sides agree or both completed the item", () => {
@@ -39,7 +39,13 @@ describe("mergePlannerItem", () => {
       .toEqual({ ...base, title: "Remote", dueDate: "2026-02-01" })
     const merged = merge({ dueDate: undefined }, { dueDate: "2026-02-02" }, { ...base, dueDate: "2026-02-01" })
     expect(merged.conflict).toEqual({ dueDate: null })
-    expect(applyPlannerConflict(merged.item!, merged.conflict!).dueDate).toBeUndefined()
+    expect(applyPlannerConflict(merged.item!, merged.conflict!)).toEqual({ ...base, dueDate: undefined })
+  })
+
+  it("merges goals", () => {
+    const goal: Goal = { id: "1", type: "goal", title: "Publish", createdAt: "2026-01-01", completedAt: null }
+    expect(mergePlannerItem({ base: goal, local: { ...goal, title: "Launch" }, remote: { ...goal, description: "Site" } }))
+      .toEqual({ item: { ...goal, title: "Launch", description: "Site" } })
   })
 
   it("keeps earlier conflicts until they no longer differ", () => {

@@ -19,10 +19,9 @@ type PlannerItemEditorProps = {
 export function PlannerItemEditor({ item, today, disabled, onCancel, onChange }: PlannerItemEditorProps) {
   // A sync can change the item while it is being edited.
   const [original] = useState(item)
-  const otherType = original.type === "goal" ? "todo" : "goal"
 
   function save(draft: ItemDraft) {
-    onChange({ action: "edit", id: item.id, original, draft }, { onSuccess: onCancel })
+    onChange({ action: "edit", original, draft }, { onSuccess: onCancel })
   }
 
   function confirmDelete() {
@@ -31,7 +30,7 @@ export function PlannerItemEditor({ item, today, disabled, onCancel, onChange }:
       {
         text: "Delete",
         style: "destructive",
-        onPress: () => onChange({ action: "delete", id: item.id }, { onSuccess: onCancel }),
+        onPress: () => onChange({ action: "delete", item }, { onSuccess: onCancel }),
       },
     ])
   }
@@ -44,27 +43,17 @@ export function PlannerItemEditor({ item, today, disabled, onCancel, onChange }:
       disabled={disabled}
       onSubmit={save}
       onCancel={onCancel}
-      renderMore={draft => (
-        <>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={disabled || !draft.title.trim()}
-            onPress={() => save({ ...draft, type: otherType })}
-          >
-            <MText className="text-sm">{otherType === "goal" ? "Turn into goal" : "Turn into to-do"}</MText>
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            accessibilityLabel={`Delete ${item.title}`}
-            disabled={disabled}
-            onPress={confirmDelete}
-          >
-            <MText className="text-sm text-destructive">Delete</MText>
-          </Button>
-        </>
-      )}
+      more={
+        <Button
+          size="sm"
+          variant="ghost"
+          accessibilityLabel={`Delete ${item.title}`}
+          disabled={disabled}
+          onPress={confirmDelete}
+        >
+          <MText className="text-sm text-destructive">Delete</MText>
+        </Button>
+      }
     />
   )
 }

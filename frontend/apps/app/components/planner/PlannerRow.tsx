@@ -39,7 +39,7 @@ export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit
           label={`${action} ${item.title}`}
           checked={completed}
           disabled={disabled}
-          onPress={() => onChange({ action: completed ? "reopen" : "complete", id: item.id })}
+          onPress={() => onChange({ action: completed ? "reopen" : "complete", item })}
         />
         <Pressable
           accessibilityLabel={`Edit ${item.title}`}
@@ -89,7 +89,7 @@ function ItemConflict({ item, today, conflict, disabled, onChange }: Pick<RowPro
           variant="outline"
           accessibilityLabel={`Keep synced version of ${item.title}`}
           disabled={disabled}
-          onPress={() => onChange({ action: "resolve", id: item.id, use: "current" })}
+          onPress={() => onChange({ action: "resolve", item, use: "current" })}
         >
           <MText className="text-sm">Keep synced version</MText>
         </Button>
@@ -98,7 +98,7 @@ function ItemConflict({ item, today, conflict, disabled, onChange }: Pick<RowPro
           variant="outline"
           accessibilityLabel={`Use this device’s version of ${item.title}`}
           disabled={disabled}
-          onPress={() => onChange({ action: "resolve", id: item.id, use: "other" })}
+          onPress={() => onChange({ action: "resolve", item, use: "other" })}
         >
           <MText className="text-sm">Use this device’s</MText>
         </Button>
@@ -107,12 +107,11 @@ function ItemConflict({ item, today, conflict, disabled, onChange }: Pick<RowPro
   )
 }
 
-function describeConflict({ title, description, dueDate, type, completedAt }: PlannerConflict, today: string) {
+function describeConflict({ title, description, dueDate, completedAt }: PlannerConflict, today: string) {
   const lines: string[] = []
   if (title !== undefined) lines.push(`Title: ${title}`)
   if (description !== undefined) lines.push(`Description: ${description ?? "none"}`)
   if (dueDate !== undefined) lines.push(`Due: ${dueDate ? formatDueDate(dueDate, today) : "no date"}`)
-  if (type !== undefined) lines.push(`Type: ${type === "goal" ? "Goal" : "To-do"}`)
   if (completedAt !== undefined) lines.push(completedAt ? "Completed" : "Not completed")
   return lines
 }
