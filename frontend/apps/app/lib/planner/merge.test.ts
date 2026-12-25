@@ -34,6 +34,14 @@ describe("mergePlannerItem", () => {
       .toEqual({ ...base, title: "Local", description: undefined })
   })
 
+  it("merges due dates like other fields", () => {
+    expect(merge({ dueDate: "2026-02-01" }, { title: "Remote" }).item)
+      .toEqual({ ...base, title: "Remote", dueDate: "2026-02-01" })
+    const merged = merge({ dueDate: undefined }, { dueDate: "2026-02-02" }, { ...base, dueDate: "2026-02-01" })
+    expect(merged.conflict).toEqual({ dueDate: null })
+    expect(applyPlannerConflict(merged.item!, merged.conflict!).dueDate).toBeUndefined()
+  })
+
   it("keeps earlier conflicts until they no longer differ", () => {
     const args = { base, local: base, conflict: { title: "Mine" } }
     expect(mergePlannerItem({ ...args, remote: { ...base, description: "Kitchen" } }).conflict).toEqual({ title: "Mine" })

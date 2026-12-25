@@ -1,6 +1,6 @@
 import type { PlannerConflict, PlannerItem } from "./items"
 
-const FIELDS = ["type", "title", "description", "completedAt"] as const
+const FIELDS = ["type", "title", "description", "dueDate", "completedAt"] as const
 
 /** A deleted item, or one that never existed, is `null`. */
 export type PlannerItemState = PlannerItem | null
@@ -59,7 +59,7 @@ export function applyPlannerConflict(item: PlannerItem, conflict: PlannerConflic
 }
 
 function emptyValue(field: (typeof FIELDS)[number]) {
-  return field === "description" ? undefined : null
+  return field === "description" || field === "dueDate" ? undefined : null
 }
 
 /** Drops values that no longer differ from the item. */

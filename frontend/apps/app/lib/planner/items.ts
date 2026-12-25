@@ -1,3 +1,5 @@
+import type { PlannerView } from "./view"
+
 export type PlannerItemType = "todo" | "goal"
 
 export type PlannerItem = {
@@ -5,6 +7,8 @@ export type PlannerItem = {
   type: PlannerItemType
   title: string
   description?: string
+  /** Day a to-do is due, as `YYYY-MM-DD`. */
+  dueDate?: string
   createdAt: string
   completedAt: string | null
 }
@@ -14,6 +18,7 @@ export type PlannerConflict = {
   type?: PlannerItemType
   title?: string
   description?: string | null
+  dueDate?: string | null
   completedAt?: string | null
 }
 
@@ -38,6 +43,28 @@ export function getPlannerList<T extends PlannerItem>(items: T[], type: PlannerI
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     completed: matching.filter(isCompleted).sort(newestCompletionFirst),
   }
+}
+
+type Due<T extends PlannerItem> = T & { dueDate: string }
+
+/** Open to-dos with a due date, earliest first. */
+export function getDueTodos<T extends PlannerItem>(items: T[], today: string) {
+  const due = items
+    .filter((item): item is Due<T> => item.type === "todo" && !isCompleted(item) && !!item.dueDate)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.createdAt.localeCompare(b.createdAt))
+  return {
+    overdue: due.filter(item => item.dueDate < today),
+    today: due.filter(item => item.dueDate === today),
+    upcoming: due.filter(item => item.dueDate > today),
+  }
+}
+
+/** Number shown next to a view, or undefined if it has none. */
+export function countOpenItems(items: PlannerItem[], view: PlannerView, today: string) {
+  if (view === "stats") return undefined
+  if (view === "todo" || view === "goal") return getPlannerList(items, view).open.length
+  const due = getDueTodos(items, today)
+  return view === "today" ? due.overdue.length + due.today.length : due.upcoming.length
 }
 
 export function getPlannerStats(items: PlannerItem[], year: number) {

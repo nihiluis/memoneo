@@ -1,16 +1,20 @@
-import { useState } from "react"
+import { CalendarDays } from "lucide-react-native"
 import { Pressable, View } from "react-native"
 
 import { Button } from "@/components/reusables/Button"
-import { Input } from "@/components/reusables/Input"
 import { MText } from "@/components/reusables/MText"
-import { TransferCheckbox } from "@/components/transfers/TransferCheckbox"
-import { Alert } from "@/lib/alert"
-import type { PlannerConflict, PlannerEntry, PlannerItemType } from "@/lib/planner/items"
+import { formatDueDate } from "@/lib/planner/dates"
+import type { PlannerConflict, PlannerEntry } from "@/lib/planner/items"
 import type { PlannerChange } from "@/lib/planner/storage"
+
+import { PlannerCheckbox } from "./PlannerCheckbox"
+import { PlannerItemEditor } from "./PlannerItemEditor"
 
 type RowProps = {
   item: PlannerEntry
+  today: string
+  /** Hides the date under a heading that already names it. */
+  hideDueDate?: boolean
   disabled: boolean
   editing: boolean
   onEdit: () => void
@@ -18,18 +22,20 @@ type RowProps = {
   onChange: (change: PlannerChange, options?: { onSuccess: () => void }) => void
 }
 
-export function PlannerRow({ item, editing, disabled, onEdit, onCancel, onChange }: RowProps) {
+export function PlannerRow({ item, today, hideDueDate, editing, disabled, onEdit, onCancel, onChange }: RowProps) {
   if (editing) {
-    return <ItemEditor item={item} disabled={disabled} onCancel={onCancel} onChange={onChange} />
+    return <PlannerItemEditor item={item} today={today} disabled={disabled} onCancel={onCancel} onChange={onChange} />
   }
 
   const completed = item.completedAt !== null
   const action = completed ? "Reopen" : item.type === "goal" ? "Mark achieved" : "Complete"
 
+  const dueDate = item.type === "todo" ? item.dueDate : undefined
+
   return (
     <View className="border-b border-border py-1">
       <View className="flex-row items-start gap-1">
-        <TransferCheckbox
+        <PlannerCheckbox
           label={`${action} ${item.title}`}
           checked={completed}
           disabled={disabled}
@@ -43,17 +49,31 @@ export function PlannerRow({ item, editing, disabled, onEdit, onCancel, onChange
           onPress={onEdit}
         >
           <MText className={completed ? "text-muted-foreground line-through" : ""}>{item.title}</MText>
-          {item.description && <MText className="text-sm text-muted-foreground">{item.description}</MText>}
+          {item.description && (
+            <MText className="text-sm text-muted-foreground" numberOfLines={2}>{item.description}</MText>
+          )}
+          {dueDate && !hideDueDate && <DueDate day={dueDate} today={today} overdue={!completed && dueDate < today} />}
         </Pressable>
       </View>
       {item.conflict && (
-        <ItemConflict item={item} conflict={item.conflict} disabled={disabled} onChange={onChange} />
+        <ItemConflict item={item} today={today} conflict={item.conflict} disabled={disabled} onChange={onChange} />
       )}
     </View>
   )
 }
 
-function ItemConflict({ item, conflict, disabled, onChange }: Pick<RowProps, "item" | "disabled" | "onChange"> & {
+function DueDate({ day, today, overdue }: { day: string; today: string; overdue: boolean }) {
+  return (
+    <View className="mt-0.5 flex-row items-center gap-1">
+      <CalendarDays size={14} color={overdue ? "#ef4444" : "#71717a"} />
+      <MText className={`text-sm ${overdue ? "text-red-500" : "text-muted-foreground"}`}>
+        {formatDueDate(day, today)}
+      </MText>
+    </View>
+  )
+}
+
+function ItemConflict({ item, today, conflict, disabled, onChange }: Pick<RowProps, "item" | "today" | "disabled" | "onChange"> & {
   conflict: PlannerConflict
 }) {
   return (
@@ -62,7 +82,7 @@ function ItemConflict({ item, conflict, disabled, onChange }: Pick<RowProps, "it
       <MText className="text-sm text-muted-foreground">
         Shown above is the synced version. This device had:
       </MText>
-      {describeConflict(conflict).map(line => <MText key={line} className="text-sm">{line}</MText>)}
+      {describeConflict(conflict, today).map(line => <MText key={line} className="text-sm">{line}</MText>)}
       <View className="flex-row flex-wrap gap-2">
         <Button
           size="sm"
@@ -87,83 +107,12 @@ function ItemConflict({ item, conflict, disabled, onChange }: Pick<RowProps, "it
   )
 }
 
-function describeConflict({ title, description, type, completedAt }: PlannerConflict) {
+function describeConflict({ title, description, dueDate, type, completedAt }: PlannerConflict, today: string) {
   const lines: string[] = []
   if (title !== undefined) lines.push(`Title: ${title}`)
   if (description !== undefined) lines.push(`Description: ${description ?? "none"}`)
+  if (dueDate !== undefined) lines.push(`Due: ${dueDate ? formatDueDate(dueDate, today) : "no date"}`)
   if (type !== undefined) lines.push(`Type: ${type === "goal" ? "Goal" : "To-do"}`)
   if (completedAt !== undefined) lines.push(completedAt ? "Completed" : "Not completed")
   return lines
-}
-
-const itemTypes = [{ id: "todo", label: "To-do" }, { id: "goal", label: "Goal" }] as const
-
-function ItemEditor({ item, disabled, onCancel, onChange }: Omit<RowProps, "editing" | "onEdit">) {
-  // A sync can change the item while it is being edited.
-  const [original] = useState(item)
-  const [type, setType] = useState<PlannerItemType>(item.type)
-  const [title, setTitle] = useState(item.title)
-  const [description, setDescription] = useState(item.description ?? "")
-
-  function confirmDelete() {
-    Alert.alert(`Delete “${item.title}”?`, "This can’t be undone.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => onChange({ action: "delete", id: item.id }, { onSuccess: onCancel }),
-      },
-    ])
-  }
-
-  return (
-    <View className="my-2 gap-3 rounded-lg border border-border px-3 py-3">
-      <Input accessibilityLabel="Title" value={title} editable={!disabled} onChangeText={setTitle} />
-      <Input
-        accessibilityLabel="Description"
-        placeholder="Description (optional)"
-        className="h-20 native:h-20 py-2"
-        multiline
-        textAlignVertical="top"
-        value={description}
-        editable={!disabled}
-        onChangeText={setDescription}
-      />
-      <View accessibilityRole="radiogroup" accessibilityLabel="Item type" className="flex-row gap-2">
-        {itemTypes.map(option => (
-          <Button
-            key={option.id}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: type === option.id }}
-            variant={type === option.id ? "default" : "outline"}
-            disabled={disabled}
-            onPress={() => setType(option.id)}
-          >
-            <MText>{option.label}</MText>
-          </Button>
-        ))}
-      </View>
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          disabled={disabled || !title.trim()}
-          onPress={() => onChange(
-            { action: "edit", id: item.id, original, draft: { type, title, description } },
-            { onSuccess: onCancel }
-          )}
-        >
-          <MText>Save</MText>
-        </Button>
-        <Button variant="ghost" disabled={disabled} onPress={onCancel}><MText>Cancel</MText></Button>
-        <Button
-          variant="ghost"
-          className="ml-auto"
-          accessibilityLabel={`Delete ${item.title}`}
-          disabled={disabled}
-          onPress={confirmDelete}
-        >
-          <MText className="text-destructive">Delete</MText>
-        </Button>
-      </View>
-    </View>
-  )
 }

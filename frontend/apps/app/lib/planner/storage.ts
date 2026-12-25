@@ -28,7 +28,7 @@ export type PlannerRecord = {
   ownerId?: string
 }
 
-type ItemDraft = Pick<PlannerItem, "type" | "title" | "description">
+export type ItemDraft = Pick<PlannerItem, "type" | "title" | "description" | "dueDate">
 
 export type PlannerChange =
   | { action: "add"; draft: ItemDraft }
@@ -138,7 +138,13 @@ export function getRecordState(record: PlannerRecord): PlannerItemState {
 function normalizeDraft(draft: ItemDraft): ItemDraft {
   const title = draft.title.trim()
   if (!title) throw new Error("Enter a title.")
-  return { type: draft.type, title, description: draft.description?.trim() || undefined }
+  return {
+    type: draft.type,
+    title,
+    description: draft.description?.trim() || undefined,
+    // Only to-dos are due on a day.
+    dueDate: draft.type === "todo" ? draft.dueDate : undefined,
+  }
 }
 
 function parseRecord(value: string): PlannerRecord {

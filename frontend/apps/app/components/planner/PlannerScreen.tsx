@@ -56,10 +56,10 @@ export function PlannerScreen() {
               key={tab.id}
               accessibilityRole="tab"
               accessibilityState={{ selected: view === tab.id }}
-              className={`min-h-12 flex-1 items-center justify-center border-b-2 px-2 web:cursor-pointer ${view === tab.id ? "border-primary" : "border-transparent hover:bg-accent"}`}
+              className={`min-h-12 grow items-center justify-center border-b-2 px-2 web:cursor-pointer ${view === tab.id ? "border-primary" : "border-transparent hover:bg-accent"}`}
               onPress={() => openView(tab.id)}
             >
-              <MText className={view === tab.id ? "font-semibold" : "text-muted-foreground"}>{tab.title}</MText>
+              <MText className={view === tab.id ? "text-sm font-semibold" : "text-sm text-muted-foreground"}>{tab.title}</MText>
             </Pressable>
           ))}
         </View>
@@ -89,7 +89,7 @@ export function PlannerScreen() {
               : <PlannerList
                   key={view}
                   items={items.data}
-                  type={view}
+                  view={view}
                   saving={change.isPending}
                   onChange={change.mutate}
                 />
