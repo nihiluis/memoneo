@@ -42,7 +42,8 @@ run = "air"
 description = "Run the web app on :8081 against the local services"
 dir = "{{config_root}}/frontend"
 env = { EXPO_PUBLIC_AUTH_BASE_URL = "http://localhost:8080/auth", EXPO_PUBLIC_API_BASE_URL = "http://localhost:8080/api", EXPO_PUBLIC_TRANSCRIBE_BASE_URL = "http://localhost:8075" }
-run = "pnpm app web --port 8081"
+# The app uses the compiled shared package, so a stale build breaks syncing.
+run = ["pnpm --filter @memoneo/shared exec tsc -p tsconfig.json", "pnpm app web --port 8081"]
 
 [tasks.test]
 description = "Run all tests"
