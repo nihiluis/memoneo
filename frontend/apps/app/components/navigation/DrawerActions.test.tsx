@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 import { getAllByType, testingLibrary } from "../../test/react-native-testing"
 import { atom, createStore, Provider } from "jotai"
 
-vi.doMock("lucide-react-native", () => ({ LogIn: () => null, Upload: () => null, RefreshCw: () => null, Download: () => null, Settings: () => null }))
+vi.doMock("lucide-react-native", () => ({ LogIn: () => null, Upload: () => null, RefreshCw: () => null, Download: () => null, Settings: () => null, Trash2: () => null }))
+vi.doMock("@/hooks/useColorScheme", () => ({ useColorScheme: () => ({ isDarkColorScheme: false }) }))
 
 const push = vi.fn()
 const closeDrawer = vi.fn()
@@ -22,18 +23,18 @@ describe("DrawerActions", () => {
   it("shows login instead of sync actions when signed out", async () => {
     const result = await render(<Provider store={createStore()}><DrawerActions /></Provider>)
     for (const label of ["Upload", "Download", "Sync"]) expect(result.queryByText(label)).toBeNull()
-    expect(result.getByText("Settings")).toBeTruthy()
+    expect(result.getByLabelText("Settings")).toBeTruthy()
     await fireEvent.press(result.getByText("Login to sync"))
     expect(closeDrawer).toHaveBeenCalled()
     expect(push).toHaveBeenCalledWith("/auth/login")
   })
-  it("puts settings in the first row and download last, and runs sync actions", async () => {
+  it("runs sync actions", async () => {
     const store = createStore()
     store.set(authAtom, { ...store.get(authAtom), isAuthenticated: true })
     const result = await render(<Provider store={store}><DrawerActions /></Provider>)
     expect(result.queryByText("Login to sync")).toBeNull()
     const labels = getAllByType(result, "Text").map(node => node.props.children)
-    expect(labels).toEqual(["Settings", "Upload", "Sync", "Download"])
+    expect(labels).toEqual(["Upload", "Sync", "Download", "Drop to delete"])
     for (const label of ["Upload", "Sync", "Download"]) await fireEvent.press(result.getByText(label))
     expect(push.mock.calls.slice(-3)).toEqual(["upload", "sync", "download"].map(action => [{ pathname: "/transfer", params: { action } }]))
   })

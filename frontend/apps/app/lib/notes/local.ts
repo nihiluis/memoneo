@@ -11,6 +11,7 @@ import {
 import { Directory, File, Paths } from "expo-file-system"
 
 import { DEFAULT_NOTE_FILE_NAME, sanitizeFileSegment } from "./fileSegment"
+import { withLocation } from "./location"
 
 const NOTES_DIR_NAME = "notes"
 
@@ -99,6 +100,27 @@ export async function createLocalNote(title: string, body: string, path = "") {
 
   await writeLocalNote(note, body, { title: fileTitle, path })
   return note
+}
+
+/** Moves the stored file as it is, so text saved elsewhere meanwhile is kept. */
+export async function moveLocalNote(note: Note, path: string): Promise<Note> {
+  const from = { path: note.file?.path ?? "", title: note.file?.title ?? note.title }
+  if (path === from.path) return note
+  const title = await uniqueFileTitle(from.title, path)
+  const notesDir = ensureNotesDir()
+  const file = new File(ensureRelativeDirectory(notesDir, from.path), `${from.title}.md`)
+  if (!file.exists) throw new Error("This note could not be found.")
+  file.moveSync(new File(ensureRelativeDirectory(notesDir, path), `${title}.md`))
+  return withLocation(note, { title, path })
+}
+
+/** Brings back a deleted note, under another file name if its own was taken. */
+export async function restoreLocalNote(note: Note): Promise<Note> {
+  const path = note.file?.path ?? ""
+  const title = await uniqueFileTitle(note.file?.title ?? note.title, path)
+  const restored = withLocation(note, { title, path })
+  await writeLocalNote(restored, note.body)
+  return restored
 }
 
 export async function createLocalFolder(parentPath = "", name = "New folder") {

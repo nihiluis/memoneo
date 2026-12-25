@@ -12,8 +12,9 @@ export function NewFolderDrawerAction({ folderId }: NewFolderDrawerActionProps) 
 
   return (
     <DrawerAction
+      iconOnly
       disabled={createFolderMutation.isPending}
-      icon={<FolderPlus size={32} color="#a1a1aa" />}
+      icon={<FolderPlus size={18} color="#8b8b97" />}
       label="New folder"
       onPress={() => createFolderMutation.mutate(folderId)}
     />

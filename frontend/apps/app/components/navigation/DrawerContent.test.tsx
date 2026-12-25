@@ -66,7 +66,7 @@ describe("DrawerContent", () => {
     items = [item("a", "todo"), item("b", "todo"), item("c", "todo", "2026-01-02"), item("d", "goal")]
     const result = await renderDrawer()
     for (const text of noteContent) expect(result.queryByText(text)).toBeNull()
-    expect(result.getByText("Settings")).toBeTruthy()
+    expect(result.getByLabelText("Settings")).toBeTruthy()
     expect(result.getByText("Sync status: planner")).toBeTruthy()
     expect(result.getByLabelText("Today, 0 open")).toBeTruthy()
     expect(result.getByLabelText("To-dos, 2 open")).toBeTruthy()

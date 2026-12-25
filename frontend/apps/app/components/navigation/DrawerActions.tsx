@@ -4,6 +4,7 @@ import { LogIn } from "lucide-react-native"
 import { authAtom } from "@/lib/auth/state"
 import { DrawerAction } from "./DrawerAction"
 import { useAppDrawer } from "./appDrawerContext"
+import { NoteBin } from "./NoteBin"
 import { View } from "react-native"
 
 import { selectedFolderIdAtom } from "@/lib/notes/state"
@@ -28,13 +29,13 @@ export function DrawerActions() {
   }
 
   return (
-    <View>
-      <View className="mt-3 flex-row gap-2 border-t border-border pt-3">
+    <NoteBin>
+      <View className="mt-2 flex-row gap-2">
         <NewNoteDrawerAction folderId={selectedFolderId} />
         <NewFolderDrawerAction folderId={selectedFolderId} />
         <SettingsDrawerAction />
       </View>
-      <View className="mt-3 flex-row gap-2 border-t border-border pt-3">
+      <View className="mt-2 flex-row gap-2">
         {auth.isAuthenticated ? (
           <>
             <UploadDrawerAction
@@ -52,7 +53,7 @@ export function DrawerActions() {
           </>
         ) : (
           <DrawerAction
-            icon={<LogIn size={32} color="#a1a1aa" />}
+            icon={<LogIn size={18} color="#8b8b97" />}
             label="Login to sync"
             onPress={() => {
               closeDrawer()
@@ -61,6 +62,6 @@ export function DrawerActions() {
           />
         )}
       </View>
-    </View>
+    </NoteBin>
   )
 }

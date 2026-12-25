@@ -9,6 +9,8 @@ import {
   listLocalFolderPaths,
   listLocalMarkdownFiles,
   listLocalNotes,
+  moveLocalNote,
+  restoreLocalNote,
   writeLocalNote,
 } from "./local.web"
 
@@ -69,5 +71,34 @@ describe("browser note persistence", () => {
     await deleteAllLocalNotes()
     expect(await listLocalNotes()).toEqual([])
     expect(await listLocalFolderPaths()).toEqual([])
+  })
+  it("moves a note with its stored text and never replaces another note", async () => {
+    const note = await createLocalNote("Soup", "first", "Ideas")
+    await createLocalNote("Soup", "other", "Recipes")
+    await writeLocalNote(note, "saved later")
+    const moved = await moveLocalNote(note, "Recipes")
+    expect(moved).toMatchObject({ id: "local:Recipes/Soup 2", file: { title: "Soup 2", path: "Recipes" } })
+    const notes = await listLocalNotes()
+    expect(notes.map(({ id, body }) => `${id}: ${body}`).sort()).toEqual([
+      "local:Recipes/Soup 2: saved later",
+      "local:Recipes/Soup: other",
+    ])
+    expect(await listLocalFolderPaths()).toEqual(["Ideas", "Recipes"])
+  })
+  it("keeps the identity of a synced note when moving it out of its folder", async () => {
+    const note = await createLocalNote("Synced", "body", "Work")
+    const synced = { ...note, id: "remote-id", version: 7 }
+    await writeLocalNote(synced, "body")
+    expect((await moveLocalNote(synced, "")).id).toBe("remote-id")
+    const [file] = await listLocalMarkdownFiles()
+    expect(file).toMatchObject({ path: "", fileName: "Synced", metadata: { id: "remote-id", version: 7 } })
+    await expect(moveLocalNote(synced, "Elsewhere")).rejects.toThrow("could not be found")
+  })
+  it("restores a deleted note beside one that took its name", async () => {
+    const note = await createLocalNote("Untitled", "old")
+    await deleteLocalNote(note)
+    await createLocalNote("Untitled", "new")
+    expect((await restoreLocalNote(note)).id).toBe("local:Untitled 2")
+    expect((await listLocalNotes()).map(({ body }) => body).sort()).toEqual(["new", "old"])
   })
 })

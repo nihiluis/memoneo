@@ -7,12 +7,15 @@ import { ActivityIndicator, View } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
 import { createLocalNote, writeLocalNote } from "@/lib/notes/local"
+import { openDraftAtom } from "@/lib/notes/openDraft"
 import { upsertNoteInLocalQueryCache } from "@/lib/notes/query"
 import {
+  getNoteParentFolderId,
   selectedNoteAtom,
   selectedNoteIdAtom,
   useNotesState,
 } from "@/lib/notes/state"
+import { getFolderColor } from "@/lib/theme/palette"
 
 import { NoteEditorBody } from "./NoteEditorBody"
 import { NoteHeader } from "./NoteHeader"
@@ -118,7 +121,20 @@ export function NoteReader() {
     },
   })
 
-  const isSaving = saveNoteMutation.isPending
+  const { isPending: isSaving, mutateAsync: saveNote } = saveNoteMutation
+
+  const setOpenDraft = useSetAtom(openDraftAtom)
+  useEffect(() => {
+    setOpenDraft({
+      save: async () => {
+        const currentNote = noteRef.current
+        if (!currentNote) return
+        const draft = { noteId: currentNote.id, title: titleRef.current, body: bodyRef.current }
+        if (isDraftDirty(savedDraftRef.current, draft)) await saveNote({ note: currentNote, draft })
+      },
+    })
+    return () => setOpenDraft(null)
+  }, [saveNote, setOpenDraft])
 
   const handleSave = useCallback(() => {
     const currentNote = noteRef.current
@@ -192,9 +208,14 @@ export function NoteReader() {
     setTitle(nextTitle)
   }, [note])
 
+  const folder = note ? getNoteParentFolderId(note) : ""
+  const color = getFolderColor(folder)
+
   return (
     <View className="flex-1">
       <NoteHeader
+        color={color}
+        folder={folder}
         note={note}
         hasUnsavedChanges={hasUnsavedChanges}
         saveDisabled={!note || isSaving}
@@ -228,6 +249,7 @@ export function NoteReader() {
       {!isLoading && !error && note && (
         <NoteEditorBody
           key={reloadCount}
+          color={color}
           defaultBody={normalizeNoteBody(note.body)}
           noteId={note.id}
           onBodyChange={handleBodyChange}

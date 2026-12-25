@@ -21,13 +21,13 @@ function DrawerContentComponent({ onOpenNoteOptions }: DrawerContentProps) {
   const isPlanner = isFocusedRoutePlanner(useSegments())
 
   return (
-    <SafeAreaView className="bg-background" style={styles.flex}>
-      <View className="px-3 py-4" style={styles.flex}>
+    <SafeAreaView className="bg-sidebar" style={styles.flex}>
+      <View className="px-3 pb-2 pt-3" style={styles.flex}>
         <DrawerSectionSwitch section={isPlanner ? "planner" : "notes"} />
         {isPlanner ? (
           <>
             <DrawerPlannerNav />
-            <View className="mt-3 flex-row border-t border-border pt-3">
+            <View className="mt-3 flex-row">
               <SettingsDrawerAction />
             </View>
           </>

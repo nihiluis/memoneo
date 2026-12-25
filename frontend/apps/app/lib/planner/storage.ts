@@ -54,14 +54,7 @@ export async function listPlannerItems(): Promise<PlannerEntry[]> {
 
 export async function savePlannerChange(change: PlannerChange): Promise<void> {
   if (change.action === "add") {
-    const item: PlannerItem = {
-      ...normalizeDraft(change.draft),
-      id: randomUUID(),
-      createdAt: new Date().toISOString(),
-      completedAt: null,
-    }
-    const ownerId = (await AsyncStorage.getItem(OWNER_KEY)) ?? undefined
-    await updatePlannerRecord(item, () => ({ item, base: null, baseVersion: 0, ownerId }))
+    await addPlannerItem(change.draft)
     return
   }
 
@@ -70,6 +63,18 @@ export async function savePlannerChange(change: PlannerChange): Promise<void> {
     if (!record || record.deleted) throw new Error("This planner item could not be found.")
     return changeRecord(record, change)
   })
+}
+
+export async function addPlannerItem(draft: ItemDraft): Promise<PlannerItem> {
+  const item: PlannerItem = {
+    ...normalizeDraft(draft),
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    completedAt: null,
+  }
+  const ownerId = (await AsyncStorage.getItem(OWNER_KEY)) ?? undefined
+  await updatePlannerRecord(item, () => ({ item, base: null, baseVersion: 0, ownerId }))
+  return item
 }
 
 function changeRecord(

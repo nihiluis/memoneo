@@ -7,9 +7,9 @@ export function WebFileActions() {
   const router = useRouter()
 
   return (
-    <View className="gap-2 border-t border-border bg-background p-3">
+    <View className="px-3">
       <Button variant="ghost" onPress={() => router.push("/records")}>
-        <MText>Voice recordings</MText>
+        <MText className="text-sm text-muted-foreground">Voice recordings</MText>
       </Button>
     </View>
   )

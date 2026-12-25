@@ -4,11 +4,12 @@ import { fileURLToPath, URL } from "node:url"
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
-    alias: {
-      "react-native": fileURLToPath(
-        new URL("./test/mocks/react-native.ts", import.meta.url)
-      ),
-    },
+    alias: Object.fromEntries(
+      ["react-native", "react-native-gesture-handler", "react-native-reanimated"].map(name => [
+        name,
+        fileURLToPath(new URL(`./test/mocks/${name}.ts`, import.meta.url)),
+      ])
+    ),
   },
   test: {
     server: {

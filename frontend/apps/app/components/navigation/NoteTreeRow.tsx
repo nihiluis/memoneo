@@ -1,20 +1,27 @@
 import type { Note } from "@memoneo/shared"
-import {
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  Ellipsis,
-} from "lucide-react-native"
+import { ChevronDown, ChevronRight, Ellipsis, Folder } from "lucide-react-native"
 import { memo } from "react"
 import { Platform, Pressable, View } from "react-native"
+import { GestureDetector } from "react-native-gesture-handler"
 
+import { folderTarget } from "@/components/drag/dragState"
+import { LandingBounce } from "@/components/drag/LandingBounce"
+import { useDropArea } from "@/components/drag/useDropArea"
+import { usePickUp } from "@/components/drag/usePickUp"
 import { MText } from "@/components/reusables/MText"
 import { cn } from "@/lib/reusables/utils"
+import { getFolderColor } from "@/lib/theme/palette"
+import { usePalette } from "@/lib/theme/usePalette"
 
-import { getNoteTitle, type TreeRow } from "./noteTree"
+import { getNoteTitle, getRowFolderId, type TreeRow } from "./noteTree"
+import { useHeldNoteId } from "./useHeldNoteId"
+import { useNoteDrop } from "./useNoteDrop"
 
 type NoteTreeRowProps = {
   expanded: boolean
+  /** Rows of a card are separate list items, so each draws its part of the card. */
+  firstInCard: boolean
+  lastInCard: boolean
   item: TreeRow
   onOpenNoteOptions: (note: Note) => void
   onSelectFolder: (folderId: string) => void
@@ -24,96 +31,148 @@ type NoteTreeRowProps = {
   selectedNoteId: string
 }
 
-function NoteTreeRowComponent({
-  expanded,
-  item,
-  onOpenNoteOptions,
-  onSelectFolder,
-  onSelectNote,
-  onToggleFolder,
-  selectedFolderId,
-  selectedNoteId,
-}: NoteTreeRowProps) {
-  if (item.kind === "folder") {
-    const Chevron = expanded ? ChevronDown : ChevronRight
-    const selected = item.folder.id === selectedFolderId
-    return (
-      <View
-        className={cn(
-          "mt-1 min-h-10 flex-row items-center rounded-md border border-transparent py-1",
-          selected && "border-zinc-500"
-        )}
-        style={{ paddingLeft: getTreePadding(item.depth) }}
-      >
-        <Pressable
-          accessibilityLabel={expanded ? "Collapse folder" : "Expand folder"}
-          accessibilityRole="button"
-          className="h-8 w-8 items-center justify-center rounded-md hover:bg-zinc-500/25 focus:bg-zinc-500/25 active:bg-zinc-500/40 web:cursor-pointer"
-          onPress={() => onToggleFolder(item.folder.id)}
-        >
-          <Chevron size={16} color="#a1a1aa" />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onSelectFolder(item.folder.id)}
-          className="min-h-8 flex-1 flex-row items-center gap-2 rounded-md px-2 hover:bg-zinc-500/25 focus:bg-zinc-500/25 active:bg-zinc-500/40 web:cursor-pointer"
-        >
-          <Folder size={18} color={selected ? "#f8fafc" : "#a1a1aa"} />
-          <MText
-            numberOfLines={1}
-            className={cn(
-              "flex-1 font-semibold text-foreground",
-              selected && "text-foreground"
-            )}
-          >
-            {item.folder.name}
-          </MText>
-        </Pressable>
-      </View>
-    )
-  }
-
-  const selected = item.note.id === selectedNoteId
+function NoteTreeRowComponent({ firstInCard, lastInCard, ...props }: NoteTreeRowProps) {
+  const { item } = props
+  const folderId = getRowFolderId(item)
+  const color = usePalette()[getFolderColor(folderId)]
+  const { ref, isHovered, landedAt } = useDropArea(folderTarget(folderId), "note")
 
   return (
     <View
+      ref={ref}
       className={cn(
-        "min-h-10 flex-row items-center rounded-md pr-2 web:hover:bg-zinc-500/25 web:focus-within:bg-zinc-500/25 web:active:bg-zinc-500/40",
-        selected && "bg-muted web:hover:bg-zinc-500/40 web:focus-within:bg-zinc-500/40"
+        "bg-background px-1",
+        firstInCard && "rounded-t-[15px] pt-1",
+        lastInCard && "mb-2 rounded-b-[15px] pb-1"
       )}
-      style={{ paddingLeft: getTreePadding(item.depth) }}
+      style={isHovered ? { backgroundColor: color.tint } : undefined}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={getNoteTitle(item.note)}
-        accessibilityState={{ selected }}
-        onLongPress={() => onOpenNoteOptions(item.note)}
-        onPress={() => onSelectNote(item.note.id)}
-        className="min-h-10 flex-1 justify-center rounded-md py-2 web:cursor-pointer"
-      >
-        <MText
-          numberOfLines={1}
-          className="text-foreground"
-        >
-          {getNoteTitle(item.note)}
-        </MText>
-      </Pressable>
-      {Platform.OS === "web" && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Options for ${getNoteTitle(item.note)}`}
-          className="h-8 w-8 items-center justify-center rounded-md hover:bg-zinc-500/40 focus:bg-zinc-500/40 active:bg-zinc-500/60 web:cursor-pointer"
-          onPress={() => onOpenNoteOptions(item.note)}
-        >
-          <Ellipsis size={18} color="#a1a1aa" />
-        </Pressable>
+      {item.kind === "folder" ? (
+        <FolderRow {...props} item={item} landedAt={landedAt} />
+      ) : (
+        <NoteRow {...props} item={item} />
       )}
     </View>
   )
 }
 
+type RowProps<Kind extends TreeRow["kind"]> = Omit<NoteTreeRowProps, "firstInCard" | "lastInCard" | "item"> & {
+  item: Extract<TreeRow, { kind: Kind }>
+}
+
+function FolderRow({
+  expanded,
+  item: { folder, depth },
+  landedAt,
+  onSelectFolder,
+  onToggleFolder,
+  selectedFolderId,
+}: RowProps<"folder"> & { landedAt: number }) {
+  const color = usePalette()[getFolderColor(folder.id)]
+  const Chevron = expanded ? ChevronDown : ChevronRight
+  const selected = folder.id === selectedFolderId
+
+  return (
+    <View className="min-h-10 flex-row items-center" style={{ paddingLeft: getTreePadding(depth) }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        onPress={() => onSelectFolder(folder.id)}
+        className="min-h-10 flex-1 flex-row items-center gap-2.5 rounded-[11px] px-2.5 hover:bg-zinc-500/10 focus:bg-zinc-500/10 active:bg-zinc-500/20 web:cursor-pointer"
+      >
+        <LandingBounce landedAt={landedAt}>
+          <Folder size={18} color={color.solid} fill={selected ? color.solid : color.tint} />
+        </LandingBounce>
+        <MText numberOfLines={1} className="flex-1 text-[15px] font-bold">
+          {folder.name}
+        </MText>
+        <MText className="text-[13px] text-muted-foreground">{folder.notes.length}</MText>
+      </Pressable>
+      <Pressable
+        accessibilityLabel={expanded ? "Collapse folder" : "Expand folder"}
+        accessibilityRole="button"
+        className="h-9 w-9 items-center justify-center rounded-[11px] hover:bg-zinc-500/10 focus:bg-zinc-500/10 active:bg-zinc-500/20 web:cursor-pointer"
+        onPress={() => onToggleFolder(folder.id)}
+      >
+        <Chevron size={16} color="#8b8b97" />
+      </Pressable>
+    </View>
+  )
+}
+
+function NoteRow({ item: { note, depth }, onOpenNoteOptions, onSelectNote, selectedNoteId }: RowProps<"note">) {
+  const colorName = getFolderColor(note.file?.path ?? "")
+  const color = usePalette()[colorName]
+  const selected = note.id === selectedNoteId
+  const isHeld = useHeldNoteId() === note.id
+  const title = getNoteTitle(note)
+  const dropNote = useNoteDrop()
+  const { gesture, onLayout, wasDragged } = usePickUp({
+    describe: () => ({
+      item: { kind: "note", note, label: title || "Untitled", color: colorName },
+      onDrop: targetId => dropNote(targetId, note),
+    }),
+    onHold: () => onOpenNoteOptions(note),
+  })
+
+  return (
+    <GestureDetector gesture={gesture} touchAction="pan-y">
+      <View
+        className={cn(
+          "min-h-10 flex-row items-center rounded-[11px] pr-1",
+          !selected && !isHeld && "web:hover:bg-zinc-500/10 web:focus-within:bg-zinc-500/10 web:active:bg-zinc-500/20"
+        )}
+        onLayout={onLayout}
+        style={{ paddingLeft: getTreePadding(depth - 1), backgroundColor: selected && !isHeld ? color.tint : undefined }}
+      >
+        {isHeld && (
+          <View
+            className="absolute inset-0 rounded-[11px] border-2 border-dashed border-muted-foreground/40"
+            pointerEvents="none"
+          />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={title}
+          accessibilityState={{ selected }}
+          onPress={() => {
+            if (!wasDragged()) onSelectNote(note.id)
+          }}
+          // Only hidden while held, as removing the pressed element would end the gesture.
+          className={cn("min-h-10 flex-1 flex-row items-center rounded-[11px] pl-[17px] web:cursor-grab", isHeld && "opacity-0")}
+        >
+          <View
+            className="mr-[17px] h-[18px] w-1 rounded-full"
+            style={{ backgroundColor: color.solid, opacity: selected ? 1 : 0.35 }}
+          />
+          <MText
+            numberOfLines={1}
+            className={cn("flex-1 text-[15px] web:select-none", selected && "font-bold")}
+            style={selected ? { color: color.text } : undefined}
+          >
+            {title}
+          </MText>
+        </Pressable>
+        {Platform.OS === "web" && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Options for ${title}`}
+            className={cn(
+              "h-8 w-8 items-center justify-center rounded-[9px] hover:bg-zinc-500/20 focus:bg-zinc-500/20 active:bg-zinc-500/40 web:cursor-pointer",
+              isHeld && "opacity-0"
+            )}
+            onPress={() => onOpenNoteOptions(note)}
+          >
+            <Ellipsis size={18} color="#8b8b97" />
+          </Pressable>
+        )}
+      </View>
+    </GestureDetector>
+  )
+}
+
 function getTreePadding(depth: number) {
-  return 8 + Math.min(depth, 8) * 16
+  return Math.min(Math.max(depth, 0), 8) * 16
 }
 
 export const NoteTreeRow = memo(
@@ -125,6 +184,8 @@ export const NoteTreeRow = memo(
 
     if (
       prevProps.expanded !== nextProps.expanded ||
+      prevProps.firstInCard !== nextProps.firstInCard ||
+      prevProps.lastInCard !== nextProps.lastInCard ||
       prevProps.item.id !== nextProps.item.id ||
       prevProps.item.depth !== nextProps.item.depth ||
       prevProps.selectedFolderId !== nextProps.selectedFolderId ||
@@ -140,7 +201,8 @@ export const NoteTreeRow = memo(
     if (prevProps.item.kind === "folder" && nextProps.item.kind === "folder") {
       return (
         prevProps.item.folder.id === nextProps.item.folder.id &&
-        prevProps.item.folder.name === nextProps.item.folder.name
+        prevProps.item.folder.name === nextProps.item.folder.name &&
+        prevProps.item.folder.notes.length === nextProps.item.folder.notes.length
       )
     }
 

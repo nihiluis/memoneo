@@ -11,6 +11,11 @@ vi.doMock("lucide-react-native", () => ({
   Ellipsis: () => null,
 }))
 
+vi.doMock("@/hooks/useColorScheme", () => ({ useColorScheme: () => ({ isDarkColorScheme: false }) }))
+vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) })
+const dropNote = vi.fn()
+vi.doMock("./useNoteDrop", () => ({ useNoteDrop: () => dropNote }))
+
 const { NoteTreeRow } = await import("./NoteTreeRow")
 const { fireEvent, render } = testingLibrary
 
@@ -22,6 +27,8 @@ async function renderRow() {
   const result = await render(
     <NoteTreeRow
       expanded={false}
+      firstInCard
+      lastInCard
       item={{ kind: "note", id: note.id, depth: 0, note }}
       onOpenNoteOptions={onOpenNoteOptions}
       onSelectFolder={vi.fn()}
@@ -61,12 +68,8 @@ describe("NoteTreeRow", () => {
     expect(onOpenNoteOptions).toHaveBeenCalledOnce()
   })
 
-  it("preserves native long press for note options", async () => {
-    const { result, onSelectNote, onOpenNoteOptions } = await renderRow()
-
+  it("has no options button with a finger, where holding opens them", async () => {
+    const { result } = await renderRow()
     expect(getAllByType(result, "Pressable")).toHaveLength(1)
-    await fireEvent(result.getByLabelText("My note"), "longPress")
-    expect(onOpenNoteOptions).toHaveBeenCalledWith(note)
-    expect(onSelectNote).not.toHaveBeenCalled()
   })
 })

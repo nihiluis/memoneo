@@ -16,10 +16,12 @@ import {
 } from "@/lib/notes/state"
 
 import { useAppDrawer } from "./appDrawerContext"
+import { NoFolderDropArea } from "./NoFolderDropArea"
 import { NoteTreeRow } from "./NoteTreeRow"
 import {
   buildNoteTree,
   flattenVisibleTree,
+  getCardPositions,
   getSelectedFolderIds,
   setsAreEqual,
   type NoteTreeNode,
@@ -101,15 +103,14 @@ function DrawerNoteTreeListComponent({
     (folderId: string) => {
       setSelectedFolderId(folderId)
       setExpandedFolderIds((current: Set<string>) => {
-        if (current.has(folderId)) {
-          return current
-        }
         const next = new Set(current)
-        next.add(folderId)
+        // Pressing the selected folder again closes it.
+        if (current.has(folderId) && folderId === selectedFolderId) next.delete(folderId)
+        else next.add(folderId)
         return next
       })
     },
-    [setExpandedFolderIds, setSelectedFolderId]
+    [selectedFolderId, setExpandedFolderIds, setSelectedFolderId]
   )
 
   const toggleFolder = useCallback(
@@ -127,9 +128,13 @@ function DrawerNoteTreeListComponent({
     [setExpandedFolderIds]
   )
 
+  const cardPositions = useMemo(() => getCardPositions(visibleRows), [visibleRows])
+
   const renderTreeRow = useCallback(
-    ({ item }: { item: TreeRow }) => (
+    ({ item, index }: { item: TreeRow; index: number }) => (
       <NoteTreeRow
+        firstInCard={cardPositions[index]?.first ?? true}
+        lastInCard={cardPositions[index]?.last ?? true}
         expanded={
           item.kind === "folder" && expandedFolderIds.has(item.folder.id)
         }
@@ -143,6 +148,7 @@ function DrawerNoteTreeListComponent({
       />
     ),
     [
+      cardPositions,
       expandedFolderIds,
       onOpenNoteOptions,
       selectFolder,
@@ -155,11 +161,12 @@ function DrawerNoteTreeListComponent({
 
   const extraData = useMemo(
     () => ({
+      cardPositions,
       expandedFolderIds,
       selectedFolderId,
       selectedNoteId: highlightedNoteId,
     }),
-    [expandedFolderIds, selectedFolderId, highlightedNoteId]
+    [cardPositions, expandedFolderIds, selectedFolderId, highlightedNoteId]
   )
 
   const listRef = useRef<FlashListRef<TreeRow>>(null)
@@ -187,6 +194,7 @@ function DrawerNoteTreeListComponent({
         data={visibleRows}
         extraData={extraData}
         keyExtractor={item => item.id}
+        ListFooterComponent={NoFolderDropArea}
         renderItem={renderTreeRow}
         showsVerticalScrollIndicator={false}
         style={styles.flex}

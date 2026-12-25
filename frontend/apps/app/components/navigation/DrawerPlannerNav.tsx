@@ -22,7 +22,7 @@ export function DrawerPlannerNav() {
   const openView = useOpenPlannerView(currentView)
 
   return (
-    <View className="flex-1 gap-1">
+    <View className="gap-1 self-stretch rounded-[15px] bg-background p-1">
       {plannerViews.map(({ id, title }) => {
         const Icon = icons[id]
         const selected = currentView === id
@@ -34,7 +34,7 @@ export function DrawerPlannerNav() {
             accessibilityRole="button"
             accessibilityState={{ selected }}
             aria-current={selected ? "page" : undefined}
-            className={`min-h-11 flex-row items-center gap-3 rounded-md px-3 web:cursor-pointer ${selected ? "bg-accent" : "hover:bg-accent focus:bg-accent active:bg-accent"}`}
+            className={`min-h-11 flex-row items-center gap-3 rounded-[11px] px-3 web:cursor-pointer ${selected ? "bg-accent" : "hover:bg-accent focus:bg-accent active:bg-accent"}`}
             onPress={() => {
               closeDrawer()
               openView(id)

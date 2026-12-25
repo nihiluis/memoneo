@@ -44,7 +44,7 @@ export function SyncStatus({ section = "planner", compact = false }: SyncStatusP
         : undefined
 
   return (
-    <View className={compact ? "flex-row items-center gap-2" : "flex-row items-center gap-3 border-t border-border px-6 py-3"}>
+    <View className={compact ? "flex-row items-center gap-2" : "flex-row items-center gap-3 px-6 pb-3 pt-1"}>
       <Icon size={compact ? 16 : 20} color={color} />
       <View className={compact ? "" : "flex-1"}>
         <MText accessibilityLiveRegion="polite" className={compact ? "text-xs text-muted-foreground" : "text-sm"}>

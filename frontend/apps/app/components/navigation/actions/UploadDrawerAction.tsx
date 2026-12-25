@@ -11,7 +11,7 @@ export function UploadDrawerAction({ disabled, onPress }: UploadDrawerActionProp
   return (
     <DrawerAction
       disabled={disabled}
-      icon={<Upload size={32} color="#a1a1aa" />}
+      icon={<Upload size={18} color="#8b8b97" />}
       label="Upload"
       onPress={onPress}
     />
