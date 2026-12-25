@@ -9,9 +9,20 @@ export type PlannerItem = {
   completedAt: string | null
 }
 
-type CompletedItem = PlannerItem & { completedAt: string }
+/** This device's values for fields that another device changed differently. */
+export type PlannerConflict = {
+  type?: PlannerItemType
+  title?: string
+  description?: string | null
+  completedAt?: string | null
+}
 
-function isCompleted(item: PlannerItem): item is CompletedItem {
+export type PlannerEntry = PlannerItem & { conflict?: PlannerConflict }
+
+type Completed<T extends PlannerItem> = T & { completedAt: string }
+type CompletedItem = Completed<PlannerItem>
+
+function isCompleted<T extends PlannerItem>(item: T): item is Completed<T> {
   return item.completedAt !== null
 }
 
@@ -19,7 +30,7 @@ function newestCompletionFirst(a: CompletedItem, b: CompletedItem) {
   return b.completedAt.localeCompare(a.completedAt)
 }
 
-export function getPlannerList(items: PlannerItem[], type: PlannerItemType) {
+export function getPlannerList<T extends PlannerItem>(items: T[], type: PlannerItemType) {
   const matching = items.filter(item => item.type === type)
   return {
     open: matching

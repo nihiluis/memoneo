@@ -24,6 +24,13 @@ export type NoteFileData = JsonResponse<operations["putNotesByIdFile"]>
 export type NoteFileDataInput = JsonRequestBody<operations["putNotesByIdFile"]>
 export type NoteIdAndTitle = JsonResponse<operations["getNotesIds"]>[number]
 
+export type PlannerItemRow = JsonResponse<operations["getPlannerItems"]>[number]
+export type PlannerItemRowInput = JsonRequestBody<operations["putPlannerItemsById"]>
+/** `conflict` carries the stored item, which is no longer at the base version. */
+export type PlannerItemSave =
+  | { status: "saved" | "conflict"; item: PlannerItemRow }
+  | { status: "missing" }
+
 export type ApiResult<T> = { data?: T; error?: Error }
 type DeletedNote = JsonResponse<operations["deleteNotes"]>[number]
 type OpenApiResult<T> = { data?: T; error?: unknown; response: Response }
@@ -101,6 +108,30 @@ export class MemoneoApiClient {
       }
     }
     return { data: returning }
+  }
+
+  async getPlannerItems(): Promise<ApiResult<PlannerItemRow[]>> {
+    return this.request(this.client.GET("/planner/items"))
+  }
+
+  async savePlannerItem(
+    id: string,
+    item: PlannerItemRowInput
+  ): Promise<ApiResult<PlannerItemSave>> {
+    try {
+      const { data, error, response } = await this.client.PUT("/planner/items/{id}", {
+        params: { path: { id } },
+        body: item,
+      })
+      if (data) return { data: { status: "saved", item: data } }
+      if (response.status === 409) {
+        return { data: { status: "conflict", item: error as PlannerItemRow } }
+      }
+      if (response.status === 404) return { data: { status: "missing" } }
+      return { error: this.toError(error, response) }
+    } catch (error) {
+      return { error: this.toTransportError(error) }
+    }
   }
 
   private async request<T>(request: Promise<OpenApiResult<T>>): Promise<ApiResult<T>> {

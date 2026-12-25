@@ -45,6 +45,8 @@ func (api *API) AddHandlers(e *echo.Echo, httpConfig *configs.HTTP, authConfig *
 	authed.DELETE("/notes", api.deleteNotes)
 	authed.POST("/notes/archive", api.archiveNotes)
 	authed.PUT("/notes/:id/file", api.upsertNoteFile)
+	authed.GET("/planner/items", api.listPlannerItems)
+	authed.PUT("/planner/items/:id", api.savePlannerItem)
 }
 
 // health godoc

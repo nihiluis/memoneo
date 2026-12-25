@@ -15,7 +15,6 @@ import {
   Platform,
   StyleSheet,
   useWindowDimensions,
-  View,
 } from "react-native"
 import { Drawer } from "react-native-drawer-layout"
 import { useColorScheme } from "@/hooks/useColorScheme"
@@ -39,7 +38,6 @@ import {
 import { AppDrawerContext } from "./appDrawerContext"
 import { DrawerContent } from "./DrawerContent"
 import { WebNoteOptionsDialog } from "./WebNoteOptionsDialog"
-import { WebFileActions } from "./WebFileActions"
 import { getNoteFileName, NoteOptionsSheet } from "./NoteOptionsSheet"
 
 export { useAppDrawer } from "./appDrawerContext"
@@ -213,7 +211,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
 
   return (
     <AppDrawerContext.Provider
-      value={{ closeDrawer, drawerOpen: permanent || drawerOpen, openDrawer }}
+      value={{ closeDrawer, drawerOpen: permanent || drawerOpen, openDrawer, permanent }}
     >
       <Drawer
         configureGestureHandler={gesture =>
@@ -233,10 +231,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
         open={drawerOpen}
         overlayStyle={styles.drawerOverlay}
         renderDrawerContent={() => (
-          <View style={styles.flex}>
-            <DrawerContent onOpenNoteOptions={openNoteOptions} />
-            <WebFileActions />
-          </View>
+          <DrawerContent onOpenNoteOptions={openNoteOptions} />
         )}
         swipeEdgeWidth={WINDOW_WIDTH}
         swipeEnabled={Platform.OS !== "web"}

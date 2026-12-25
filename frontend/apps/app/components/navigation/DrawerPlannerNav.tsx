@@ -1,0 +1,51 @@
+import { useGlobalSearchParams } from "expo-router"
+import { ChartNoAxesColumn, ListTodo, Target } from "lucide-react-native"
+import { Pressable, View } from "react-native"
+
+import { MText } from "@/components/reusables/MText"
+import { getPlannerList } from "@/lib/planner/items"
+import { usePlannerItemsQuery } from "@/lib/planner/query"
+import { useOpenPlannerView } from "@/lib/planner/useOpenPlannerView"
+import { parsePlannerView, plannerViews } from "@/lib/planner/view"
+
+import { useAppDrawer } from "./appDrawerContext"
+
+const icons = { todo: ListTodo, goal: Target, stats: ChartNoAxesColumn }
+
+export function DrawerPlannerNav() {
+  const { closeDrawer } = useAppDrawer()
+  const params = useGlobalSearchParams<{ view?: string | string[] }>()
+  const { data: items } = usePlannerItemsQuery()
+  const currentView = parsePlannerView(params.view)
+  const openView = useOpenPlannerView(currentView)
+
+  return (
+    <View className="flex-1 gap-1">
+      {plannerViews.map(({ id, title }) => {
+        const Icon = icons[id]
+        const selected = currentView === id
+        const count = items && id !== "stats" ? getPlannerList(items, id).open.length : undefined
+        return (
+          <Pressable
+            key={id}
+            accessibilityLabel={count === undefined ? title : `${title}, ${count} open`}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            aria-current={selected ? "page" : undefined}
+            className={`min-h-11 flex-row items-center gap-3 rounded-md px-3 web:cursor-pointer ${selected ? "bg-accent" : "hover:bg-accent focus:bg-accent active:bg-accent"}`}
+            onPress={() => {
+              closeDrawer()
+              openView(id)
+            }}
+          >
+            <Icon size={20} color="#a1a1aa" />
+            <MText className={`flex-1 ${selected ? "font-semibold" : ""}`}>{title}</MText>
+            {count !== undefined && (
+              <MText className="text-sm text-muted-foreground">{count}</MText>
+            )}
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}

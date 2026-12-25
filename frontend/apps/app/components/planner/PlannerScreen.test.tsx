@@ -9,15 +9,39 @@ const storage = {
   multiGet: async (keys: string[]) => keys.map(key => [key, values.get(key) ?? null]),
   getItem: async (key: string) => values.get(key) ?? null,
   setItem: async (key: string, value: string) => { values.set(key, value) },
+  removeItem: async (key: string) => { values.delete(key) },
 }
 
-vi.doMock("lucide-react-native", () => ({ Menu: () => null }))
+vi.doMock("lucide-react-native", () => ({ Check: () => null, Menu: () => null, Minus: () => null }))
+let view: string | undefined
+const listeners = new Set<() => void>()
+vi.doMock("expo-router", async () => {
+  const { useSyncExternalStore } = await import("react")
+  return {
+    useLocalSearchParams: () => ({
+      view: useSyncExternalStore(
+        listener => { listeners.add(listener); return () => listeners.delete(listener) },
+        () => view
+      ),
+    }),
+    useRouter: () => ({
+      setParams: (params: { view: string }) => {
+        view = params.view
+        listeners.forEach(listener => listener())
+      },
+    }),
+  }
+})
+let permanent = false
 vi.doMock("expo-crypto", () => ({ randomUUID: () => crypto.randomUUID() }))
 vi.doMock("@react-native-async-storage/async-storage", () => ({ default: storage }))
-vi.doMock("@/components/navigation/AppDrawer", () => ({ useAppDrawer: () => ({ openDrawer: vi.fn() }) }))
+vi.doMock("@/components/navigation/AppDrawer", () => ({ useAppDrawer: () => ({ openDrawer: vi.fn(), permanent }) }))
 vi.doMock("@/components/ui/SafeAreaView", async () => ({
   SafeAreaView: (await import("react-native")).View,
 }))
+
+vi.doMock("@/lib/planner/usePlannerSync", () => ({ usePlannerSync: () => false }))
+vi.doMock("@/lib/alert", () => ({ Alert: { alert: (_title: string, _message: string, buttons: { onPress?: () => void }[]) => buttons[1].onPress?.() } }))
 
 const { PlannerScreen } = await import("./PlannerScreen")
 const { fireEvent, render } = testingLibrary
@@ -71,5 +95,37 @@ describe("PlannerScreen", () => {
     expect(reloaded.getByText("You reached 0 goals this year")).toBeTruthy()
     expect(reloaded.getByText("You completed 1 to-do this year")).toBeTruthy()
     expect(values.get("notes-cache")).toBe("{}")
+    await reloaded.unmount()
+  })
+
+  it("opens the view in the route and leaves switching to a pinned sidebar", async () => {
+    view = "goal"
+    permanent = true
+    const screen = await renderPlanner()
+    await screen.findByLabelText("New goal")
+    expect(screen.getByText("Goals")).toBeTruthy()
+    expect(screen.queryByText("To-dos")).toBeNull()
+    await screen.unmount()
+  })
+
+  it("lets you choose between conflicting edits, and deletes items", async () => {
+    view = "todo"
+    permanent = false
+    const key = "memoneo:planner:item:dentist"
+    const item = { id: "dentist", type: "todo", title: "Call dentist", createdAt: "2026-01-01", completedAt: null }
+    values.set("memoneo:planner:owner", "user-1")
+    values.set(key, JSON.stringify({ item, base: item, baseVersion: 2, ownerId: "user-1", conflict: { title: "Book dentist" } }))
+    const screen = await renderPlanner()
+
+    await screen.findByText("Edited on two devices")
+    expect(screen.getByText("Title: Book dentist")).toBeTruthy()
+    await fireEvent.press(screen.getByLabelText("Use this device’s version of Call dentist"))
+    await fireEvent.press(await screen.findByLabelText("Edit Book dentist"))
+    expect(screen.queryByText("Edited on two devices")).toBeNull()
+
+    await fireEvent.press(screen.getByLabelText("Delete Book dentist"))
+    await screen.findByText("No open to-dos.")
+    // The marker stays until the server knows about the deletion.
+    expect(JSON.parse(values.get(key)!).deleted).toBe(true)
   })
 })

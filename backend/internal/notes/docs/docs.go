@@ -230,6 +230,55 @@ const docTemplateapi = `{
                 },
                 "type": "object"
             },
+            "api.PlannerItemInput": {
+                "properties": {
+                    "base_version": {
+                        "description": "BaseVersion is the version the change is based on, or 0 for a new item.",
+                        "minimum": 0,
+                        "type": "integer"
+                    },
+                    "deleted": {
+                        "type": "boolean"
+                    },
+                    "payload": {
+                        "type": "string"
+                    },
+                    "payload_iv": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "base_version"
+                ],
+                "type": "object"
+            },
+            "api.PlannerItemResponse": {
+                "properties": {
+                    "deleted": {
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "payload": {
+                        "type": "string"
+                    },
+                    "payload_iv": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "deleted",
+                    "id",
+                    "payload",
+                    "payload_iv",
+                    "version"
+                ],
+                "type": "object"
+            },
             "api.StatusResponse": {
                 "properties": {
                     "status": {
@@ -828,6 +877,130 @@ const docTemplateapi = `{
                     }
                 ],
                 "summary": "Set the file location of a note"
+            }
+        },
+        "/planner/items": {
+            "get": {
+                "operationId": "getPlannerItems",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/api.PlannerItemResponse"
+                                    },
+                                    "type": "array"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "List the user's planner items, including markers of deleted ones"
+            }
+        },
+        "/planner/items/{id}": {
+            "put": {
+                "operationId": "putPlannerItemsById",
+                "parameters": [
+                    {
+                        "description": "Item id",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/api.PlannerItemInput",
+                                "summary": "item",
+                                "description": "Item"
+                            }
+                        }
+                    },
+                    "description": "Item",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.PlannerItemResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "The base version is set but the item does not exist"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.PlannerItemResponse"
+                                }
+                            }
+                        },
+                        "description": "The stored item, which has another version"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Create, change or delete a planner item if it is still at the base version"
             }
         }
     },

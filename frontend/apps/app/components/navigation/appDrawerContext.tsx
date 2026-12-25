@@ -4,6 +4,8 @@ export type AppDrawerContextValue = {
   closeDrawer: () => void
   drawerOpen: boolean
   openDrawer: () => void
+  /** True while the drawer is pinned beside the content (wide web). */
+  permanent: boolean
 }
 
 export const AppDrawerContext = createContext<AppDrawerContextValue | null>(null)

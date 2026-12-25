@@ -1,40 +1,36 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useLocalSearchParams } from "expo-router"
 import { Menu } from "lucide-react-native"
-import { useState } from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 
 import { useAppDrawer } from "@/components/navigation/AppDrawer"
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
 import { SafeAreaView } from "@/components/ui/SafeAreaView"
-import type { PlannerItem } from "@/lib/planner/items"
-import { listPlannerItems, savePlannerChange } from "@/lib/planner/storage"
+import { PLANNER_ITEMS_QUERY_KEY, PLANNER_SYNC_QUERY_KEY, usePlannerItemsQuery } from "@/lib/planner/query"
+import { savePlannerChange } from "@/lib/planner/storage"
+import { useOpenPlannerView } from "@/lib/planner/useOpenPlannerView"
+import { usePlannerSync } from "@/lib/planner/usePlannerSync"
+import { parsePlannerView, plannerViews } from "@/lib/planner/view"
 
 import { PlannerList } from "./PlannerList"
 import { PlannerStats } from "./PlannerStats"
 
-const views = [
-  { id: "todo", title: "To-dos" },
-  { id: "goal", title: "Goals" },
-  { id: "stats", title: "Stats" },
-] as const
-const itemsKey = ["planner-items"] as const
-
 export function PlannerScreen() {
-  const { openDrawer } = useAppDrawer()
-  const [view, setView] = useState<(typeof views)[number]["id"]>("todo")
+  const { openDrawer, permanent } = useAppDrawer()
+  const params = useLocalSearchParams<{ view?: string | string[] }>()
+  const view = parsePlannerView(params.view)
+  const openView = useOpenPlannerView(view)
   const queryClient = useQueryClient()
-  const items = useQuery({ queryKey: itemsKey, queryFn: listPlannerItems, networkMode: "always" })
+  const items = usePlannerItemsQuery()
+  const syncFailing = usePlannerSync()
   const change = useMutation({
     mutationFn: savePlannerChange,
     networkMode: "always",
     scope: { id: "planner-items" },
-    onMutate: () => queryClient.cancelQueries({ queryKey: itemsKey }),
-    onSuccess: saved => {
-      queryClient.setQueryData<PlannerItem[]>(itemsKey, current => [
-        ...(current ?? []).filter(item => item.id !== saved.id),
-        saved,
-      ])
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: PLANNER_SYNC_QUERY_KEY })
+      return queryClient.invalidateQueries({ queryKey: PLANNER_ITEMS_QUERY_KEY })
     },
   })
 
@@ -49,21 +45,25 @@ export function PlannerScreen() {
         >
           <Menu size={24} color="#a1a1aa" />
         </Pressable>
-        <MText accessibilityRole="header" className="text-lg font-semibold">Planner</MText>
+        <MText accessibilityRole="header" className="text-lg font-semibold">
+          {permanent ? plannerViews.find(({ id }) => id === view)?.title : "Planner"}
+        </MText>
       </View>
-      <View accessibilityRole="tablist" className="flex-row border-b border-border px-4">
-        {views.map(tab => (
-          <Pressable
-            key={tab.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: view === tab.id }}
-            className={`min-h-12 flex-1 items-center justify-center border-b-2 px-2 web:cursor-pointer ${view === tab.id ? "border-primary" : "border-transparent hover:bg-accent"}`}
-            onPress={() => setView(tab.id)}
-          >
-            <MText className={view === tab.id ? "font-semibold" : "text-muted-foreground"}>{tab.title}</MText>
-          </Pressable>
-        ))}
-      </View>
+      {!permanent && (
+        <View accessibilityRole="tablist" className="flex-row border-b border-border px-4">
+          {plannerViews.map(tab => (
+            <Pressable
+              key={tab.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: view === tab.id }}
+              className={`min-h-12 flex-1 items-center justify-center border-b-2 px-2 web:cursor-pointer ${view === tab.id ? "border-primary" : "border-transparent hover:bg-accent"}`}
+              onPress={() => openView(tab.id)}
+            >
+              <MText className={view === tab.id ? "font-semibold" : "text-muted-foreground"}>{tab.title}</MText>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
         <View className="w-full max-w-3xl self-center px-4 py-6">
           {items.isPending && <ActivityIndicator accessibilityLabel="Loading planner" />}
@@ -72,6 +72,11 @@ export function PlannerScreen() {
               <MText accessibilityLiveRegion="polite">Couldn’t load your planner.</MText>
               <Button variant="outline" onPress={() => void items.refetch()}><MText>Retry</MText></Button>
             </View>
+          )}
+          {syncFailing && (
+            <MText accessibilityLiveRegion="polite" className="mb-4 text-sm text-muted-foreground">
+              Can’t sync right now. Your changes are saved on this device.
+            </MText>
           )}
           {change.isError && (
             <MText accessibilityLiveRegion="polite" className="mb-4 text-destructive">

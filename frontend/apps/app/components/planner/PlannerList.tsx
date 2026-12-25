@@ -4,7 +4,7 @@ import { View } from "react-native"
 import { Button } from "@/components/reusables/Button"
 import { Input } from "@/components/reusables/Input"
 import { MText } from "@/components/reusables/MText"
-import { getPlannerList, type PlannerItem, type PlannerItemType } from "@/lib/planner/items"
+import { getPlannerList, type PlannerEntry, type PlannerItemType } from "@/lib/planner/items"
 import type { PlannerChange } from "@/lib/planner/storage"
 
 import { PlannerRow } from "./PlannerRow"
@@ -12,7 +12,7 @@ import { PlannerRow } from "./PlannerRow"
 type ChangeHandler = (change: PlannerChange, options?: { onSuccess: () => void }) => void
 
 type PlannerListProps = {
-  items: PlannerItem[]
+  items: PlannerEntry[]
   type: PlannerItemType
   saving: boolean
   onChange: ChangeHandler
@@ -32,7 +32,7 @@ export function PlannerList({ items, type, saving, onChange }: PlannerListProps)
     onChange({ action: "add", draft: { type, title } }, { onSuccess: () => setTitle("") })
   }
 
-  function renderItem(item: PlannerItem) {
+  function renderItem(item: PlannerEntry) {
     return (
       <PlannerRow
         key={item.id}
@@ -64,13 +64,13 @@ export function PlannerList({ items, type, saving, onChange }: PlannerListProps)
           <MText>Add</MText>
         </Button>
       </View>
-      <View className="gap-2">
+      <View>
         {open.length ? open.map(renderItem) : (
           <MText className="py-2 text-muted-foreground">No open {name}s.</MText>
         )}
       </View>
       {completed.length > 0 && (
-        <View className="gap-2">
+        <View>
           <Button
             variant="ghost"
             className="justify-start px-0"
