@@ -1,6 +1,6 @@
 import { useAtomValue } from "jotai"
 import { useRouter } from "expo-router"
-import { LogIn } from "lucide-react-native"
+import { ListChecks, LogIn } from "lucide-react-native"
 import { authAtom } from "@/lib/auth/state"
 import { DrawerAction } from "./DrawerAction"
 import { useAppDrawer } from "./appDrawerContext"
@@ -32,6 +32,14 @@ export function DrawerActions() {
       <View className="mt-3 flex-row gap-2 border-t border-border pt-3">
         <NewNoteDrawerAction folderId={selectedFolderId} />
         <NewFolderDrawerAction folderId={selectedFolderId} />
+        <DrawerAction
+          icon={<ListChecks size={32} color="#a1a1aa" />}
+          label="Planner"
+          onPress={() => {
+            closeDrawer()
+            router.navigate("/planner")
+          }}
+        />
         <SettingsDrawerAction />
       </View>
       <View className="mt-3 flex-row gap-2 border-t border-border pt-3">

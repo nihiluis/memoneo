@@ -8,6 +8,7 @@ export default function AppLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="records" />
+        <Stack.Screen name="planner" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="backend-settings" />
       </Stack>
