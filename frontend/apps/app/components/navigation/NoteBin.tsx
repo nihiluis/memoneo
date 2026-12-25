@@ -13,10 +13,12 @@ import Animated, {
 import { BIN_TARGET } from "@/components/drag/dragState"
 import { useDropArea } from "@/components/drag/useDropArea"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { usePalette } from "@/lib/theme/usePalette"
 
 /** Turns the drawer's actions into a bin while a note is held. */
 export function NoteBin({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n()
   const { ref, isOpen, isHovered, landedAt } = useDropArea(BIN_TARGET, "note")
   const { red } = usePalette()
   const open = useSharedValue(0)
@@ -60,7 +62,7 @@ export function NoteBin({ children }: { children: React.ReactNode }) {
           className="text-[15px] font-bold text-muted-foreground"
           style={isHovered ? { color: red.text } : undefined}
         >
-          Drop to delete
+          {t("drawer.dropToDelete")}
         </MText>
       </Animated.View>
     </View>

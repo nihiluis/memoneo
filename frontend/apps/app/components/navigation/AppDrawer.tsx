@@ -23,6 +23,7 @@ import { THEME_COLORS } from "@/constants/theme"
 import { useColorScheme } from "@/hooks/useColorScheme"
 
 import { authAtom, tokenAtom } from "@/lib/auth/state"
+import { t } from "@/lib/i18n"
 import { loadNoteCache } from "@/lib/notes/cache"
 import { deleteLocalNote } from "@/lib/notes/local"
 import {
@@ -110,7 +111,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
     },
     onError: error => {
       Alert.alert(
-        "Delete failed",
+        t("drawer.deleteFailed"),
         error instanceof Error ? error.message : String(error)
       )
     },
@@ -125,7 +126,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
       note: Note
     }) => {
       if (!auth.isAuthenticated || !token) {
-        throw new Error("Sign in from Settings before syncing notes.")
+        throw new Error(t("sync.signInBeforeSync"))
       }
 
       const syncAuth = { token, userId: auth.user.id }
@@ -161,7 +162,7 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
     },
     onError: error => {
       Alert.alert(
-        "Sync failed",
+        t("sync.syncFailed"),
         error instanceof Error ? error.message : String(error)
       )
     },
@@ -170,12 +171,12 @@ export function AppDrawer({ children }: { children: React.ReactNode }) {
   const confirmDeleteNote = useCallback(
     (note: Note) => {
       Alert.alert(
-        "Delete note?",
-        `This deletes ${getNoteFileName(note)} from local storage.`,
+        t("drawer.deleteNoteTitle"),
+        t("drawer.deleteNoteMessage", { fileName: getNoteFileName(note) }),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("common.cancel"), style: "cancel" },
           {
-            text: "Delete",
+            text: t("common.delete"),
             style: "destructive",
             onPress: () => deleteNoteMutation.mutate(note),
           },
@@ -291,7 +292,7 @@ function confirmSingleNoteOverwrite(warning: SingleNoteOverwriteWarning) {
   return new Promise<boolean>(resolve => {
     Alert.alert(warning.title, warning.message, [
       {
-        text: "Cancel",
+        text: t("common.cancel"),
         style: "cancel",
         onPress: () => resolve(false),
       },

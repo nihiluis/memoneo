@@ -3,6 +3,7 @@ import axios from "axios"
 import { z } from "zod"
 import { getStoredToken } from "../auth/state"
 import { getTranscribeUrl } from "../settings/urls"
+import { t } from "@/lib/i18n"
 
 const StatusSchema = z.enum(["QUEUED", "FAILED", "COMPLETED", "UNINITIALIZED"])
 const TranscriptionResponseSchema = z.object({
@@ -24,7 +25,7 @@ type TranscriptionResult = z.infer<typeof TranscriptionResultSchema>
 
 async function requireToken() {
   const token = await getStoredToken()
-  if (!token) throw new Error("Log in to transcribe recordings.")
+  if (!token) throw new Error(t("records.loginToTranscribe"))
   return token
 }
 
@@ -73,7 +74,7 @@ export async function pollTranscription(
   }
 
   throw new Error(
-    `Transcription polling timed out after ${timeoutSeconds} seconds`
+    t("records.transcriptionTimeout", { seconds: timeoutSeconds })
   )
 }
 
@@ -81,6 +82,6 @@ export async function pollTranscription(
 export async function transcribe(fileUri: string): Promise<string> {
   const id = await queueTranscription("", fileUri)
   const result = await pollTranscription(id)
-  if (result.status !== "COMPLETED") throw new Error("Transcription failed.")
+  if (result.status !== "COMPLETED") throw new Error(t("records.transcriptionFailed"))
   return result.text?.trim() ?? ""
 }

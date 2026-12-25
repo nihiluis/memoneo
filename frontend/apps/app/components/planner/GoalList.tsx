@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native"
 
 import { Accordion } from "@/components/reusables/Accordion"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import {
   getGoalTreeRows,
   getVisibleGoals,
@@ -34,6 +35,7 @@ type GoalListProps = PlannerListProps & {
 }
 
 export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
+  const { t } = useI18n()
   const today = useToday()
   const showHidden = useAtomValue(showHiddenGoalsAtom)
   const [collapsed, setCollapsed] = useAtom(collapsedGoalFoldersAtom)
@@ -77,13 +79,13 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
       onChange,
       menu: (
         <OptionsMenu
-          label={`Options for ${goal.title}`}
+          label={t("drawer.optionsFor", { title: goal.title })}
           disabled={saving}
           options={[
-            { label: "Edit", icon: Pencil, onPress: edit },
+            { label: t("common.edit"), icon: Pencil, onPress: edit },
             goal.hidden
-              ? { label: "Unhide", icon: Eye, onPress: () => onChange({ action: "unhide", item: goal }) }
-              : { label: "Hide", icon: EyeOff, onPress: () => onChange({ action: "hide", item: goal }) },
+              ? { label: t("common.unhide"), icon: Eye, onPress: () => onChange({ action: "unhide", item: goal }) }
+              : { label: t("common.hide"), icon: EyeOff, onPress: () => onChange({ action: "hide", item: goal }) },
           ]}
         />
       ),
@@ -109,7 +111,7 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
       />
     ) : (
       <GoalFolderForm
-        submitLabel="Add folder"
+        submitLabel={t("planner.addFolder")}
         disabled={saving}
         onSubmit={title => onChange({ action: "add", draft: { type: "folder", title, parentId } }, { onSuccess: closeForm })}
         onCancel={closeForm}
@@ -119,7 +121,7 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
 
   return (
     <View className="gap-5">
-      {rows.length === 0 && <MText className="px-2 py-2 text-muted-foreground">No open goals.</MText>}
+      {rows.length === 0 && <MText className="px-2 py-2 text-muted-foreground">{t("planner.noOpenGoals")}</MText>}
       <View>
         {rows.map(row => {
           if (row.kind === "goal") {
@@ -135,7 +137,7 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
               {form?.kind === "edit" && form.id === folder.id ? (
                 <GoalFolderForm
                   initialTitle={folder.title}
-                  submitLabel="Save"
+                  submitLabel={t("common.save")}
                   disabled={saving}
                   onSubmit={title =>
                     onChange({ action: "edit", original: folder, draft: { type: "folder", title } }, { onSuccess: closeForm })
@@ -171,25 +173,25 @@ export function GoalList({ items, saving, onChange, onMove }: GoalListProps) {
         />
         {form?.kind === "folder" && !form.parentId ? (
           <GoalFolderForm
-            submitLabel="Add folder"
+            submitLabel={t("planner.addFolder")}
             disabled={saving}
             onSubmit={title => onChange({ action: "add", draft: { type: "folder", title } }, { onSuccess: closeForm })}
             onCancel={closeForm}
           />
         ) : (
           <Pressable
-            accessibilityLabel="Add folder"
+            accessibilityLabel={t("planner.addFolder")}
             accessibilityRole="button"
             className="min-h-11 flex-row items-center gap-1 rounded-md hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
             onPress={() => setForm({ kind: "folder" })}
           >
             <View className="w-10 items-center"><FolderPlus size={18} color="#a1a1aa" /></View>
-            <MText className="px-2 text-muted-foreground">Add folder</MText>
+            <MText className="px-2 text-muted-foreground">{t("planner.addFolder")}</MText>
           </Pressable>
         )}
       </View>
       {completed.length > 0 && (
-        <Accordion title={`Achieved (${completed.length})`} titleClassName="text-sm font-semibold text-muted-foreground">
+        <Accordion title={t("planner.achievedCount", { count: completed.length })} titleClassName="text-sm font-semibold text-muted-foreground">
           {completed.map(renderGoal)}
         </Accordion>
       )}

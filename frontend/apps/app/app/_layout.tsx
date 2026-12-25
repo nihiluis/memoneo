@@ -14,7 +14,9 @@ import { useColorScheme } from "@/hooks/useColorScheme"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import AuthProvider from "@/components/auth/AuthProvider"
 import { SetupProvider } from "@/components/setup/SetupProvider"
+import { useSetAtom } from "jotai"
 import { THEME_COLORS } from "@/constants/theme"
+import { hydrateLanguagePreferenceAtom, loadLanguagePreference } from "@/lib/i18n"
 import { loadBackendUrls } from "@/lib/settings/urls"
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -29,13 +31,17 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   })
-  // Saved backend URLs must be known before any auth or sync request.
-  const [urlsLoaded, setUrlsLoaded] = useState(false)
-  const loaded = fontsLoaded && urlsLoaded
+  // Saved backend URLs and language must be known before rendering or making requests.
+  const hydrateLanguage = useSetAtom(hydrateLanguagePreferenceAtom)
+  const [startupLoaded, setStartupLoaded] = useState(false)
+  const loaded = fontsLoaded && startupLoaded
 
   useEffect(() => {
-    void loadBackendUrls().then(() => setUrlsLoaded(true))
-  }, [])
+    void Promise.all([
+      loadBackendUrls(),
+      loadLanguagePreference().then(hydrateLanguage),
+    ]).then(() => setStartupLoaded(true))
+  }, [hydrateLanguage])
 
   useEffect(() => {
     if (loaded) {

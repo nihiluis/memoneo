@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ActivityIndicator, View } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { createLocalNote, writeLocalNote } from "@/lib/notes/local"
 import { openDraftAtom } from "@/lib/notes/openDraft"
 import { upsertNoteInLocalQueryCache } from "@/lib/notes/query"
@@ -29,6 +30,7 @@ type SaveVariables = {
 }
 
 export function NoteReader() {
+  const { t } = useI18n()
   const { error, isLoading } = useNotesState()
   const note = useAtomValue(selectedNoteAtom)
 
@@ -68,13 +70,13 @@ export function NoteReader() {
 
       if (currentNote.id === "unsaved") {
         const createdNote = await createLocalNote(
-          nextTitle || "Untitled",
+          nextTitle || t("common.untitled"),
           draft.body
         )
         return { kind: "created" as const, note: createdNote, draft }
       }
 
-      const resolvedTitle = nextTitle || currentNote.title || "Untitled"
+      const resolvedTitle = nextTitle || currentNote.title || t("common.untitled")
       const updatedNote: Note = {
         ...currentNote,
         title: resolvedTitle,
@@ -115,7 +117,7 @@ export function NoteReader() {
     },
     onError: error => {
       Alert.alert(
-        "Save failed",
+        t("editor.saveFailed"),
         error instanceof Error ? error.message : String(error)
       )
     },
@@ -233,7 +235,7 @@ export function NoteReader() {
       {!isLoading && error && (
         <View className="flex-1 justify-center px-6">
           <MText className="text-center text-destructive">
-            Failed to load notes.
+            {t("editor.failedToLoadNotes")}
           </MText>
         </View>
       )}
@@ -241,7 +243,7 @@ export function NoteReader() {
       {!isLoading && !error && !note && (
         <View className="flex-1 items-center justify-center px-6">
           <MText className="text-center text-muted-foreground">
-            No note selected.
+            {t("editor.noNoteSelected")}
           </MText>
         </View>
       )}

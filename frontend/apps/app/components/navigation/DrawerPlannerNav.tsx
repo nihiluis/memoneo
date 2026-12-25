@@ -3,6 +3,7 @@ import { ChartNoAxesColumn, ListTodo, Target } from "lucide-react-native"
 import { Pressable, View } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { countOpenItems } from "@/lib/planner/items"
 import { usePlannerItemsQuery } from "@/lib/planner/query"
 import { useOpenPlannerView } from "@/lib/planner/useOpenPlannerView"
@@ -13,6 +14,7 @@ import { useAppDrawer } from "./appDrawerContext"
 const icons = { todo: ListTodo, goal: Target, stats: ChartNoAxesColumn }
 
 export function DrawerPlannerNav() {
+  const { t } = useI18n()
   const { closeDrawer } = useAppDrawer()
   const params = useGlobalSearchParams<{ view?: string | string[] }>()
   const { data: items } = usePlannerItemsQuery()
@@ -21,14 +23,15 @@ export function DrawerPlannerNav() {
 
   return (
     <View className="gap-1 self-stretch rounded-[15px] bg-background p-1">
-      {plannerViews.map(({ id, title }) => {
+      {plannerViews.map(({ id, titleKey }) => {
         const Icon = icons[id]
+        const title = t(titleKey)
         const selected = currentView === id
         const count = items && countOpenItems(items, id)
         return (
           <Pressable
             key={id}
-            accessibilityLabel={count === undefined ? title : `${title}, ${count} open`}
+            accessibilityLabel={count === undefined ? title : t("drawer.plannerNavCount", { title, count })}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             aria-current={selected ? "page" : undefined}

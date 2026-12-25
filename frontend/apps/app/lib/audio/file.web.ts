@@ -1,3 +1,4 @@
+import { getIntlLocale, t } from "@/lib/i18n"
 import {
   databaseRequest,
   deleteRecord,
@@ -26,7 +27,7 @@ export async function saveRecording(blob: Blob, title: string) {
   const id = crypto.randomUUID()
   await putRecord("recordings", {
     id,
-    title: title.trim() || "Voice note",
+    title: title.trim() || t("records.defaultTitle"),
     timestamp: Date.now(),
     blob,
     metadata: { transcribe: { status: "UNINITIALIZED", text: "", id: "" } },
@@ -45,7 +46,7 @@ function data(record: Recording, uri = record.id): RecordFileData {
     timestamp: record.timestamp,
     uri,
     extension,
-    dateString: new Date(record.timestamp).toLocaleString(),
+    dateString: new Date(record.timestamp).toLocaleString(getIntlLocale()),
   }
 }
 export async function getRecordFiles(): Promise<RecordFileData[]> {
@@ -59,7 +60,7 @@ export async function getRecording(id: string): Promise<Recording> {
     "readonly",
     store => store.get(id)
   )
-  if (!record) throw new Error("Recording not found.")
+  if (!record) throw new Error(t("records.notFound"))
   return record
 }
 export async function getRecordMetadata(

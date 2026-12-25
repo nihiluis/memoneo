@@ -9,6 +9,7 @@ import { LandingBounce } from "@/components/drag/LandingBounce"
 import { useDropArea } from "@/components/drag/useDropArea"
 import { usePickUp } from "@/components/drag/usePickUp"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { cn } from "@/lib/reusables/utils"
 import { getFolderColor } from "@/lib/theme/palette"
 import { usePalette } from "@/lib/theme/usePalette"
@@ -68,6 +69,7 @@ function FolderRow({
   onToggleFolder,
   selectedFolderId,
 }: RowProps<"folder"> & { landedAt: number }) {
+  const { t } = useI18n()
   const color = usePalette()[getFolderColor(folder.id)]
   const Chevron = expanded ? ChevronDown : ChevronRight
   const selected = folder.id === selectedFolderId
@@ -89,7 +91,7 @@ function FolderRow({
         <MText className="text-[13px] text-muted-foreground">{folder.notes.length}</MText>
       </Pressable>
       <Pressable
-        accessibilityLabel={expanded ? "Collapse folder" : "Expand folder"}
+        accessibilityLabel={expanded ? t("drawer.collapseFolder") : t("drawer.expandFolder")}
         accessibilityRole="button"
         className="h-9 w-9 items-center justify-center rounded-[11px] hover:bg-zinc-500/10 focus:bg-zinc-500/10 active:bg-zinc-500/20 web:cursor-pointer"
         onPress={() => onToggleFolder(folder.id)}
@@ -101,6 +103,7 @@ function FolderRow({
 }
 
 function NoteRow({ item: { note, depth }, onOpenNoteOptions, onSelectNote, selectedNoteId }: RowProps<"note">) {
+  const { t } = useI18n()
   const colorName = getFolderColor(note.file?.path ?? "")
   const color = usePalette()[colorName]
   const selected = note.id === selectedNoteId
@@ -109,7 +112,7 @@ function NoteRow({ item: { note, depth }, onOpenNoteOptions, onSelectNote, selec
   const dropNote = useNoteDrop()
   const { gesture, onLayout, wasDragged } = usePickUp({
     describe: () => ({
-      item: { kind: "note", note, label: title || "Untitled", color: colorName },
+      item: { kind: "note", note, label: title || t("common.untitled"), color: colorName },
       onDrop: targetId => dropNote(targetId, note),
     }),
     onHold: () => onOpenNoteOptions(note),
@@ -156,7 +159,7 @@ function NoteRow({ item: { note, depth }, onOpenNoteOptions, onSelectNote, selec
         {Platform.OS === "web" && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Options for ${title}`}
+            accessibilityLabel={t("drawer.optionsFor", { title })}
             className={cn(
               "h-8 w-8 items-center justify-center rounded-[9px] hover:bg-zinc-500/20 focus:bg-zinc-500/20 active:bg-zinc-500/40 web:cursor-pointer",
               isHeld && "opacity-0"

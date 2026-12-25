@@ -4,6 +4,7 @@ import { TextInput, View } from "react-native"
 
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { formatDueDate } from "@/lib/planner/dates"
 import type { ItemDraft } from "@/lib/planner/storage"
 
@@ -23,6 +24,7 @@ type PlannerItemFormProps = {
 export function PlannerItemForm({
   initial, today, submitLabel, disabled, onSubmit, onCancel, more,
 }: PlannerItemFormProps) {
+  const { t, intlLocale } = useI18n()
   const [title, setTitle] = useState(initial.title)
   const [description, setDescription] = useState(initial.description ?? "")
   const [dueDate, setDueDate] = useState(initial.type === "todo" ? initial.dueDate : undefined)
@@ -45,10 +47,10 @@ export function PlannerItemForm({
   return (
     <View className="my-2 gap-2 rounded-xl border border-border px-3 py-3">
       <TextInput
-        accessibilityLabel="Title"
+        accessibilityLabel={t("planner.titleLabel")}
         autoFocus
         className="p-0 text-base font-medium text-foreground web:outline-none"
-        placeholder={initial.type === "goal" ? "Goal name" : "Todo name"}
+        placeholder={initial.type === "goal" ? t("planner.goalNamePlaceholder") : t("planner.todoNamePlaceholder")}
         placeholderTextColor="#71717a"
         returnKeyType="done"
         submitBehavior="submit"
@@ -58,10 +60,10 @@ export function PlannerItemForm({
         onSubmitEditing={submit}
       />
       <TextInput
-        accessibilityLabel="Description"
+        accessibilityLabel={t("planner.descriptionLabel")}
         className="min-h-10 p-0 text-sm text-foreground web:resize-none web:outline-none"
         multiline
-        placeholder="Description"
+        placeholder={t("planner.descriptionPlaceholder")}
         placeholderTextColor="#71717a"
         textAlignVertical="top"
         value={description}
@@ -73,13 +75,17 @@ export function PlannerItemForm({
           <Button
             size="sm"
             variant="outline"
-            accessibilityLabel={dueDate ? `Due date, ${formatDueDate(dueDate, today)}` : "Set due date"}
+            accessibilityLabel={
+              dueDate
+                ? t("planner.dueDateWithValue", { date: formatDueDate(dueDate, today, intlLocale) })
+                : t("planner.setDueDate")
+            }
             accessibilityState={{ expanded: panel === "date" }}
             onPress={() => setPanel(panel === "date" ? undefined : "date")}
           >
             <CalendarDays size={16} color="#a1a1aa" />
             <MText className={`text-sm ${dueDate ? "" : "text-muted-foreground"}`}>
-              {dueDate ? formatDueDate(dueDate, today) : "Due date"}
+              {dueDate ? formatDueDate(dueDate, today, intlLocale) : t("planner.dueDate")}
             </MText>
           </Button>
         )}
@@ -88,7 +94,7 @@ export function PlannerItemForm({
             isIconOnly
             variant="ghost"
             className="h-9"
-            accessibilityLabel="More"
+            accessibilityLabel={t("common.more")}
             accessibilityState={{ expanded: panel === "more" }}
             onPress={() => setPanel(panel === "more" ? undefined : "more")}
           >
@@ -97,7 +103,7 @@ export function PlannerItemForm({
         )}
         <View className="ml-auto flex-row gap-2">
           <Button size="sm" variant="ghost" onPress={onCancel}>
-            <MText className="text-sm">Cancel</MText>
+            <MText className="text-sm">{t("common.cancel")}</MText>
           </Button>
           <Button size="sm" disabled={submitDisabled} onPress={submit}>
             <MText className="text-sm">{submitLabel}</MText>

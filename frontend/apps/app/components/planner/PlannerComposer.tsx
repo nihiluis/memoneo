@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Pressable } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import type { Goal, Todo } from "@/lib/planner/items"
 import type { PlannerChange } from "@/lib/planner/storage"
 
@@ -23,9 +24,10 @@ type PlannerComposerProps = {
 export function PlannerComposer({
   type, folderId, today, disabled, open, onOpen, onClose, onChange,
 }: PlannerComposerProps) {
+  const { t } = useI18n()
   // A new key empties the form, which stays open to add several items in a row.
   const [added, setAdded] = useState(0)
-  const label = type === "goal" ? "Add goal" : "Add todo"
+  const label = type === "goal" ? t("planner.addGoal") : t("planner.addTodo")
 
   if (open) {
     return (

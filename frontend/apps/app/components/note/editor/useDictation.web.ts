@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { Alert } from "@/lib/alert"
+import { t } from "@/lib/i18n"
 import { useTranscriptionAvailable } from "@/lib/transcribe/useTranscriptionAvailable"
 import { transcribe } from "@/lib/transcribe"
 
@@ -41,9 +42,7 @@ export function useDictation() {
         !navigator.mediaDevices?.getUserMedia ||
         typeof MediaRecorder === "undefined"
       ) {
-        throw new Error(
-          "Dictation requires a supported browser and HTTPS (or localhost)."
-        )
+        throw new Error(t("editor.dictationBrowserUnsupported"))
       }
       const media = await navigator.mediaDevices.getUserMedia({ audio: true })
       const mimeType = [
@@ -63,7 +62,7 @@ export function useDictation() {
       recorder.start()
       setStatus("recording")
     } catch (error) {
-      Alert.alert("Recording failed", String(error))
+      Alert.alert(t("editor.recordingFailedTitle"), String(error))
     }
   }
 
@@ -87,7 +86,7 @@ export function useDictation() {
       return current === session.current ? text : undefined
     } catch (error) {
       if (current === session.current) {
-        Alert.alert("Transcription failed", String(error))
+        Alert.alert(t("editor.transcriptionFailedTitle"), String(error))
       }
     } finally {
       if (current === session.current) setStatus("idle")

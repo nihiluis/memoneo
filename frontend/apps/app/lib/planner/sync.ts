@@ -1,5 +1,6 @@
 import { createApiClient, type PlannerItemRow, type PlannerItemRowInput } from "@memoneo/shared"
 
+import { t } from "@/lib/i18n"
 import { getApiUrl } from "@/lib/settings/urls"
 import enckey from "@/modules/enckey"
 
@@ -58,7 +59,7 @@ export function syncPlanner(session: SyncSession): Promise<void> {
 async function syncTable(client: Client, session: SyncSession, type: PlannerItemType) {
   const { data: rows, error } = await tables[type].list(client)
   if (error) throw error
-  if (!rows) throw new Error("Unable to load planner items.")
+  if (!rows) throw new Error(t("planner.unableToLoad"))
 
   await pull(session, type, rows)
   for (const record of await listOwnRecords(session, type)) {
@@ -96,7 +97,7 @@ async function push(client: Client, session: SyncSession, ref: PlannerItemRef) {
       deleted: !sent,
     })
     if (error) throw error
-    if (!result) throw new Error("Unable to save planner item.")
+    if (!result) throw new Error(t("planner.unableToSave"))
 
     if (result.status === "saved") {
       const { version } = result.item
@@ -108,7 +109,7 @@ async function push(client: Client, session: SyncSession, ref: PlannerItemRef) {
       await forgetServerVersion(ref)
     }
   }
-  throw new Error("A planner item keeps changing on another device.")
+  throw new Error(t("planner.keepsChanging"))
 }
 
 /** Merges a server version into the local record. */
@@ -158,7 +159,7 @@ async function listOwnRecords({ userId }: SyncSession, type: PlannerItemType) {
 }
 
 function assertActive(session: SyncSession) {
-  if (!session.isActive()) throw new Error("Signed out during planner sync.")
+  if (!session.isActive()) throw new Error(t("planner.signedOutDuringSync"))
 }
 
 /** Encrypts every field, including any that a newer version of the app has added. */

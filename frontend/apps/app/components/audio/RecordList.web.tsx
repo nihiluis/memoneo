@@ -7,25 +7,27 @@ import {
   type RecordFileData,
 } from "@/lib/audio/file.web"
 import { Alert } from "@/lib/alert"
+import { useI18n } from "@/lib/i18n"
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
 import AudioRecorder from "./AudioRecorder.web"
 
 export function RecordList() {
+  const { t } = useI18n()
   const router = useRouter()
   const [records, setRecords] = useState<RecordFileData[]>([])
   const refresh = useCallback(() => {
     void getRecordFiles()
       .then(setRecords)
-      .catch(error => Alert.alert("Load recordings failed", String(error)))
-  }, [])
+      .catch(error => Alert.alert(t("records.loadRecordingsFailed"), String(error)))
+  }, [t])
   useFocusEffect(refresh)
   return (
     <View className="flex-1">
       <AudioRecorder onSaved={refresh} />
       <ScrollView className="flex-1 p-4">
         {!records.length && (
-          <MText>No recordings found. Record a voice note above.</MText>
+          <MText>{t("records.noRecordingsWeb")}</MText>
         )}
         {records.map(record => (
           <View
@@ -44,23 +46,23 @@ export function RecordList() {
             <Button
               variant="danger"
               onPress={() =>
-                Alert.alert("Delete recording?", record.title, [
-                  { text: "Cancel", style: "cancel" },
+                Alert.alert(t("records.deleteRecordingTitle"), record.title, [
+                  { text: t("common.cancel"), style: "cancel" },
                   {
-                    text: "Delete",
+                    text: t("common.delete"),
                     style: "destructive",
                     onPress: () => {
                       void deleteRecordFile(record)
                         .then(refresh)
                         .catch(error =>
-                          Alert.alert("Delete failed", String(error))
+                          Alert.alert(t("drawer.deleteFailed"), String(error))
                         )
                     },
                   },
                 ])
               }
             >
-              <MText>Delete</MText>
+              <MText>{t("common.delete")}</MText>
             </Button>
           </View>
         ))}

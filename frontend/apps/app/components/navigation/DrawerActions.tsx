@@ -2,6 +2,7 @@ import { useAtomValue } from "jotai"
 import { useRouter } from "expo-router"
 import { LogIn } from "lucide-react-native"
 import { authAtom } from "@/lib/auth/state"
+import { useI18n } from "@/lib/i18n"
 import { DrawerAction } from "./DrawerAction"
 import { useAppDrawer } from "./appDrawerContext"
 import { NoteBin } from "./NoteBin"
@@ -18,6 +19,7 @@ import { UploadDrawerAction } from "./actions/UploadDrawerAction"
 import type { TransferAction } from "@/lib/notes/transfer"
 
 export function DrawerActions() {
+  const { t } = useI18n()
   const auth = useAtomValue(authAtom)
   const router = useRouter()
   const { closeDrawer } = useAppDrawer()
@@ -54,7 +56,7 @@ export function DrawerActions() {
         ) : (
           <DrawerAction
             icon={<LogIn size={18} color="#8b8b97" />}
-            label="Login to sync"
+            label={t("drawer.loginToSync")}
             onPress={() => {
               closeDrawer()
               router.push("/auth/login")

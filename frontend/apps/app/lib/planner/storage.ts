@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { randomUUID } from "expo-crypto"
+import { t } from "@/lib/i18n"
 
 import type { GoalPlacement } from "./goalTree"
 import type { Goal, GoalFolder, PlannerConflict, PlannerEntry, PlannerItem, PlannerItemRef, PlannerItemType, Todo } from "./items"
@@ -74,7 +75,7 @@ export async function savePlannerChange(change: PlannerChange): Promise<void> {
 
   const ref = change.action === "edit" ? change.original : change.item
   await updatePlannerRecord(ref, record => {
-    if (!record || record.deleted) throw new Error("This planner item could not be found.")
+    if (!record || record.deleted) throw new Error(t("planner.itemNotFound"))
     return changeRecord(record, change)
   })
 }
@@ -187,6 +188,6 @@ export function getRecordState(record: PlannerRecord): PlannerItemState {
 
 function normalizeDraft(draft: ItemDraft): ItemDraft {
   const title = draft.title.trim()
-  if (!title) throw new Error("Enter a title.")
+  if (!title) throw new Error(t("planner.enterTitle"))
   return { ...draft, title, description: draft.description?.trim() || undefined }
 }

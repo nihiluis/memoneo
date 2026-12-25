@@ -11,11 +11,13 @@ import { Button } from "../reusables/Button"
 import { Separator } from "../reusables/Separator"
 import { cn } from "@/lib/reusables/utils"
 import { useFocusEffect, useRouter } from "expo-router"
+import { useI18n } from "@/lib/i18n"
 import { EllipsisVertical } from "@/lib/icons/EllipsisVertical"
 import { DropdownMenu, DropdownMenuTrigger } from "../reusables/DropdownMenu"
 import RecordItemDropdown from "./RecordItemDropdown"
 
 export function RecordList() {
+  const { t } = useI18n()
   const router = useRouter()
 
   const [recordFiles, setRecordFiles] = useState<RecordFileData[]>([])
@@ -47,7 +49,7 @@ export function RecordList() {
       {recordFiles.length === 0 && (
         <MView className="flex-1 items-center justify-center">
           <MText className="text-lg text-muted-foreground">
-            No records found.
+            {t("records.noRecordsFound")}
           </MText>
         </MView>
       )}

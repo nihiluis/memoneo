@@ -13,8 +13,10 @@ import {
   saveBackendUrls,
 } from "@/lib/settings/urls"
 import { checkBackendConnection } from "@/lib/settings/connection"
+import { useI18n } from "@/lib/i18n"
 
 export function BackendSettings() {
+  const { t } = useI18n()
   const auth = useAtomValue(authAtom)
   const queryClient = useQueryClient()
   const [urls, setUrls] = useState(getBackendUrls)
@@ -22,9 +24,8 @@ export function BackendSettings() {
   const [message, setMessage] = useState("")
   const connection = useMutation({
     mutationFn: () => checkBackendConnection(urls),
-    onSuccess: () =>
-      setMessage("Connected to the notes API and authentication service."),
-    onError: error => setMessage(`Connection failed: ${error.message}`),
+    onSuccess: () => setMessage(t("backend.connected")),
+    onError: error => setMessage(t("backend.connectionFailed", { message: error.message })),
   })
 
   async function save() {
@@ -44,7 +45,7 @@ export function BackendSettings() {
       }
       queryClient.clear()
       setUrls(normalized)
-      setMessage("Saved. Sign in to use the new backend.")
+      setMessage(t("backend.savedSignIn"))
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error))
     } finally {
@@ -54,14 +55,14 @@ export function BackendSettings() {
 
   return (
     <View className="mx-4 mt-4 gap-3 rounded-md border border-border p-4">
-      <MText className="text-lg font-semibold">Backend connection</MText>
+      <MText className="text-lg font-semibold">{t("backend.title")}</MText>
       <MText className="text-sm text-muted-foreground">
-        Set the notes API and authentication service URLs for this device.
-        {auth.isAuthenticated ? " Sign out before changing servers." : ""}
+        {t("backend.description")}
+        {auth.isAuthenticated ? ` ${t("backend.signOutBeforeChanging")}` : ""}
       </MText>
-      <MText>Notes API URL</MText>
+      <MText>{t("backend.notesApiUrl")}</MText>
       <Input
-        accessibilityLabel="Notes API URL"
+        accessibilityLabel={t("backend.notesApiUrl")}
         value={urls.apiUrl}
         editable={!auth.isAuthenticated && !connection.isPending && !saving}
         autoCapitalize="none"
@@ -72,9 +73,9 @@ export function BackendSettings() {
         }}
         placeholder="https://api.example.com"
       />
-      <MText>Authentication URL</MText>
+      <MText>{t("backend.authUrl")}</MText>
       <Input
-        accessibilityLabel="Authentication URL"
+        accessibilityLabel={t("backend.authUrl")}
         value={urls.authUrl}
         editable={!auth.isAuthenticated && !connection.isPending && !saving}
         autoCapitalize="none"
@@ -93,13 +94,13 @@ export function BackendSettings() {
           connection.mutate()
         }}
       >
-        <MText>{connection.isPending ? "Checking…" : "Check connection"}</MText>
+        <MText>{connection.isPending ? t("backend.checking") : t("backend.checkConnection")}</MText>
       </Button>
       <Button
         isDisabled={auth.isAuthenticated || connection.isPending || saving}
         onPress={() => { void save() }}
       >
-        <MText>{saving ? "Saving…" : "Save backend URLs"}</MText>
+        <MText>{saving ? t("common.saving") : t("backend.saveUrls")}</MText>
       </Button>
       {!!message && <MText accessibilityRole="alert">{message}</MText>}
     </View>

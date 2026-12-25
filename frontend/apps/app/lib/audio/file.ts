@@ -1,4 +1,5 @@
 import { Paths, Directory, File } from "expo-file-system"
+import { getIntlLocale } from "@/lib/i18n"
 import { TranscriptionStatus } from "../transcribe"
 
 export interface RecordFileMetadata {
@@ -81,7 +82,7 @@ export async function getRecordMetadata(
 }
 
 function timestampToDateString(timestamp: number): string {
-  return new Date(timestamp).toLocaleString()
+  return new Date(timestamp).toLocaleString(getIntlLocale())
 }
 
 export function getRecordFiles(): RecordFileData[] {

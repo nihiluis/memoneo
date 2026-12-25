@@ -21,8 +21,11 @@ import { ChevronRight, Menu } from "lucide-react-native"
 import { Pressable, ScrollView, Switch, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
 import { SafeAreaView } from "@/components/ui/SafeAreaView"
+import { LanguageSettings } from "@/components/settings/LanguageSettings"
+import { useI18n } from "@/lib/i18n"
 
 export default function SettingsScreen() {
+  const { t } = useI18n()
   const auth = useAtomValue(authAtom)
   const setAuth = useSetAtom(authAtom)
   const setToken = useSetAtom(tokenAtom)
@@ -64,13 +67,13 @@ export default function SettingsScreen() {
         queryClient.invalidateQueries({ queryKey: NOTES_CACHE_QUERY_KEY }),
       ])
       Alert.alert(
-        "Local data reset",
-        "All local notes and sync cache were deleted."
+        t("settings.resetDoneTitle"),
+        t("settings.resetDoneMessage")
       )
     },
     onError: error => {
       Alert.alert(
-        "Reset failed",
+        t("settings.resetFailedTitle"),
         error instanceof Error ? error.message : String(error)
       )
     },
@@ -78,12 +81,12 @@ export default function SettingsScreen() {
 
   function confirmResetLocalData() {
     Alert.alert(
-      "Delete all local notes?",
-      "This deletes every note stored on this device and resets the local sync cache. Remote notes are not deleted.",
+      t("settings.resetConfirmTitle"),
+      t("settings.resetConfirmMessage"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("common.delete"),
           style: "destructive",
           onPress: () => resetLocalDataMutation.mutate(),
         },
@@ -95,35 +98,36 @@ export default function SettingsScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <View className="h-14 flex-row items-center border-b border-border px-4">
         <Pressable
-          accessibilityLabel="Open navigation"
+          accessibilityLabel={t("common.openNavigation")}
           accessibilityRole="button"
           className="mr-3 h-10 w-10 items-center justify-center rounded-md hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
           onPress={openDrawer}
         >
           <Menu size={24} color="#a1a1aa" />
         </Pressable>
-        <MText className="flex-1 text-lg font-semibold">Settings</MText>
+        <MText className="flex-1 text-lg font-semibold">{t("settings.title")}</MText>
       </View>
       <ScrollView contentContainerClassName="pb-6">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Backend connection"
+          accessibilityLabel={t("settings.backendConnection")}
           className="mx-4 mt-4 min-h-14 flex-row items-center justify-between rounded-md border border-border p-4 hover:bg-accent focus:bg-accent active:bg-accent web:cursor-pointer"
           onPress={() => router.push("/backend-settings")}
         >
-          <MText className="text-lg font-semibold">Backend connection</MText>
+          <MText className="text-lg font-semibold">{t("settings.backendConnection")}</MText>
           <ChevronRight size={20} color="#a1a1aa" />
         </Pressable>
+        <LanguageSettings />
         {systemReducesMotion && (
           <View className="mx-4 mt-3 min-h-14 flex-row items-center justify-between gap-4 rounded-md border border-border p-4">
             <View className="flex-1">
-              <MText className="text-lg font-semibold">Play animations</MText>
+              <MText className="text-lg font-semibold">{t("settings.playAnimations")}</MText>
               <MText className="text-sm text-muted-foreground">
-                Your device has Reduce Motion on. Turn this on to animate Memoneo anyway.
+                {t("settings.playAnimationsHint")}
               </MText>
             </View>
             <Switch
-              accessibilityLabel="Play animations"
+              accessibilityLabel={t("settings.playAnimations")}
               onValueChange={setAlwaysAnimate}
               trackColor={{ false: "#8b8b9766", true: "#1f8549" }}
               value={alwaysAnimate}
@@ -133,7 +137,7 @@ export default function SettingsScreen() {
         <View className="mt-4 items-center border-t border-border pt-4">
           {auth.isAuthenticated ? (
             <Button size="lg" variant="ghost" onPress={signOff}>
-              <MText>Sign off</MText>
+              <MText>{t("auth.signOff")}</MText>
             </Button>
           ) : (
             <Button
@@ -141,7 +145,7 @@ export default function SettingsScreen() {
               variant="ghost"
               onPress={() => router.push("/auth/login")}
             >
-              <MText>Sign in</MText>
+              <MText>{t("auth.signIn")}</MText>
             </Button>
           )}
         </View>
@@ -154,8 +158,8 @@ export default function SettingsScreen() {
           >
             <MText>
               {resetLocalDataMutation.isPending
-                ? "Deleting..."
-                : "Delete all notes and reset cache"}
+                ? t("common.deleting")
+                : t("settings.deleteAllNotesAndCache")}
             </MText>
           </Button>
         </View>

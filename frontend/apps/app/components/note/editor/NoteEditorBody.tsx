@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useColorScheme } from "@/hooks/useColorScheme"
 import { useThemeColor } from "@/hooks/useThemeColor"
 import { Alert } from "@/lib/alert"
+import { useI18n } from "@/lib/i18n"
 import type { PaletteName } from "@/lib/theme/palette"
 import {
   MarkdownDecorator,
@@ -96,6 +97,7 @@ function NoteEditorBodyComponent({
   noteId,
   onBodyChange,
 }: NoteEditorBodyProps) {
+  const { t } = useI18n()
   const normalizedDefaultBody = useMemo(
     () => normalizeNoteBody(defaultBody),
     [defaultBody],
@@ -215,8 +217,8 @@ function NoteEditorBodyComponent({
     if (!text) return
     if (hydratedNoteIdRef.current !== dictatedNoteId) {
       Alert.alert(
-        "Dictation discarded",
-        "The note changed while the dictation was being transcribed.",
+        t("editor.dictationDiscardedTitle"),
+        t("editor.dictationDiscardedMessage"),
       )
       return
     }
@@ -230,7 +232,7 @@ function NoteEditorBodyComponent({
       return
     }
     applyEdit(result)
-  }, [applyEdit, dictation])
+  }, [applyEdit, dictation, t])
 
   const cursorColor = "#94a3b8"
   const selectionColor = isDark
@@ -265,7 +267,7 @@ function NoteEditorBodyComponent({
             multiline
             onChangeText={handleBodyChange}
             onSelectionChange={handleSelectionChange}
-            placeholder="Start writing..."
+            placeholder={t("editor.startWriting")}
             placeholderTextColor="#71717a"
             selection={pendingSelection}
             cursorColor={cursorColor}

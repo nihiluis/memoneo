@@ -14,6 +14,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { Spinner } from "@/components/ui/Spinner"
 import { useEffect } from "react"
 import MRootView from "@/components/ui/MRootView"
+import { useI18n } from "@/lib/i18n"
 type LoginFormData = {
   mail: string
   password: string
@@ -21,6 +22,7 @@ type LoginFormData = {
 
 export default function LoginScreen() {
   const router = useRouter()
+  const { t } = useI18n()
 
   const {
     handleSubmit,
@@ -42,7 +44,7 @@ export default function LoginScreen() {
         ...current,
         isLoading: false,
         isAuthenticated: false,
-        error: error instanceof Error ? error.message : "Sign in failed.",
+        error: error instanceof Error ? error.message : t("auth.signInFailed"),
       }))
     },
     onSuccess: data => {
@@ -81,7 +83,7 @@ export default function LoginScreen() {
             <Logo width={128} height={128} />
           </View>
           <MText className="text-xl text-muted-foreground text-center">
-            Enter your credentials to sign in.
+            {t("auth.enterCredentials")}
           </MText>
         </View>
 
@@ -89,16 +91,16 @@ export default function LoginScreen() {
           <FormInput
             control={control}
             name="mail"
-            label="Email"
-            placeholder="Enter your email"
+            label={t("auth.email")}
+            placeholder={t("auth.emailPlaceholder")}
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
             rules={{
-              required: "Email is required",
+              required: t("auth.emailRequired"),
               pattern: {
                 value: /\S+@\S+\.\S+/,
-                message: "Please enter a valid email",
+                message: t("auth.emailInvalid"),
               },
             }}
             error={errors.mail?.message}
@@ -107,14 +109,14 @@ export default function LoginScreen() {
           <FormInput
             control={control}
             name="password"
-            label="Password"
-            placeholder="Enter your password"
+            label={t("auth.password")}
+            placeholder={t("auth.passwordPlaceholder")}
             secureTextEntry
             rules={{
-              required: "Password is required",
+              required: t("auth.passwordRequired"),
               minLength: {
                 value: 8,
-                message: "Password must be at least 8 characters",
+                message: t("auth.passwordMinLength"),
               },
             }}
             error={errors.password?.message}
@@ -123,7 +125,7 @@ export default function LoginScreen() {
         </View>
 
         <Button size="lg" onPress={() => handleSubmit(onSubmit)()}>
-          {!mutation.isPending && <MText>Sign In</MText>}
+          {!mutation.isPending && <MText>{t("auth.signInTitle")}</MText>}
           {mutation.isPending && <Spinner />}
         </Button>
       </View>

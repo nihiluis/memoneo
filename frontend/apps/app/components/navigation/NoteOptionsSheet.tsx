@@ -3,6 +3,7 @@ import { FileText, RefreshCw, Trash2, Upload } from "lucide-react-native"
 import { Pressable, View } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { cn } from "@/lib/reusables/utils"
 import type { SingleNoteSyncAction } from "@/lib/notes/sync"
 
@@ -32,6 +33,7 @@ export function NoteOptionsSheet({
   onDelete,
   onSync,
 }: NoteOptionsSheetProps) {
+  const { t } = useI18n()
   const canDelete = Boolean(note.file?.title)
   const canSync = note.id !== "unsaved" && Boolean(note.file?.title)
 
@@ -41,7 +43,7 @@ export function NoteOptionsSheet({
         <FileText size={22} color="#fafafa" />
         <View className="min-w-0 flex-1 gap-0">
           <MText numberOfLines={1} className="text-xs text-zinc-400">
-            {getNoteDirectory(note)}
+            {note.file?.path || t("drawer.unfiled")}
           </MText>
           <MText numberOfLines={1} className="text-xl font-bold text-zinc-50">
             {getNoteFileName(note)}
@@ -66,7 +68,7 @@ export function NoteOptionsSheet({
           >
             <Upload size={18} color="#a1a1aa" />
             <MText className="text-[15px] font-bold text-zinc-100">
-              {isSyncing ? "Syncing..." : "Upload note"}
+              {isSyncing ? t("drawer.syncing") : t("drawer.uploadNote")}
             </MText>
           </Pressable>
 
@@ -83,7 +85,7 @@ export function NoteOptionsSheet({
           >
             <RefreshCw size={18} color="#a1a1aa" />
             <MText className="text-[15px] font-bold text-zinc-100">
-              {isSyncing ? "Syncing..." : "Sync note"}
+              {isSyncing ? t("drawer.syncing") : t("drawer.syncNote")}
             </MText>
           </Pressable>
         </View>
@@ -104,13 +106,9 @@ export function NoteOptionsSheet({
       >
         <Trash2 size={18} color="#f87171" />
         <MText className="text-[15px] font-bold text-red-400">
-          {isDeleting ? "Deleting..." : "Delete note"}
+          {isDeleting ? t("common.deleting") : t("drawer.deleteNote")}
         </MText>
       </Pressable>
     </View>
   )
-}
-
-function getNoteDirectory(note: Note) {
-  return note.file?.path || "Unfiled"
 }

@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n"
 import { addDays, getNextMonday } from "./dates"
 
 /** Text of a note line without its markdown markers, to use as a to-do's title. */
@@ -15,9 +16,13 @@ export function getDropDays(today: string) {
   const tomorrow = addDays(today, 1)
   const monday = getNextMonday(today)
   return [
-    { day: today, title: "Today" },
-    { day: tomorrow, title: "Tomorrow" },
+    { day: today, title: t("planner.today"), inlineTitle: t("planner.todayInline") },
+    { day: tomorrow, title: t("planner.tomorrow"), inlineTitle: t("planner.tomorrowInline") },
     // On a Sunday, tomorrow already is next Monday.
-    { day: monday === tomorrow ? addDays(monday, 7) : monday, title: monday === tomorrow ? "In a week" : "Next week" },
+    {
+      day: monday === tomorrow ? addDays(monday, 7) : monday,
+      title: monday === tomorrow ? t("planner.inAWeek") : t("planner.nextWeek"),
+      inlineTitle: monday === tomorrow ? t("planner.inAWeekInline") : t("planner.nextWeekInline"),
+    },
   ]
 }

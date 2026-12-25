@@ -6,18 +6,20 @@ import { Platform, Pressable, View } from "react-native"
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n, type TranslationKey } from "@/lib/i18n"
 import { selectedNoteIdAtom } from "@/lib/notes/state"
 
 import { useAppDrawer } from "./appDrawerContext"
 
 const sections = [
-  { id: "notes", title: "Notes", Icon: NotebookText },
-  { id: "planner", title: "Planner", Icon: ListChecks },
+  { id: "notes", titleKey: "drawer.notes" as TranslationKey, Icon: NotebookText },
+  { id: "planner", titleKey: "drawer.planner" as TranslationKey, Icon: ListChecks },
 ] as const
 
 export type DrawerSection = (typeof sections)[number]["id"]
 
 export function DrawerSectionSwitch({ section }: { section: DrawerSection }) {
+  const { t } = useI18n()
   const router = useRouter()
   const { closeDrawer } = useAppDrawer()
   const selectedNoteId = useAtomValue(selectedNoteIdAtom)
@@ -51,7 +53,8 @@ export function DrawerSectionSwitch({ section }: { section: DrawerSection }) {
         pointerEvents="none"
         style={[{ width: tabWidth }, thumbStyle]}
       />
-      {sections.map(({ id, title, Icon }) => {
+      {sections.map(({ id, titleKey, Icon }) => {
+        const title = t(titleKey)
         const selected = section === id
         return (
           <Pressable

@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native"
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 
 export type Toast = { message: string; undo?: () => void | Promise<void> }
 
@@ -13,6 +14,7 @@ const VISIBLE_MS = 6000
 
 export function ToastHost() {
   const [toast, setToast] = useAtom(toastAtom)
+  const { t } = useI18n()
 
   useEffect(() => {
     if (!toast) return
@@ -42,7 +44,7 @@ export function ToastHost() {
               void undo()
             }}
           >
-            <MText className="text-sm font-bold text-background underline">Undo</MText>
+            <MText className="text-sm font-bold text-background underline">{t("common.undo")}</MText>
           </Pressable>
         )}
       </Animated.View>

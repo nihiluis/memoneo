@@ -1,6 +1,7 @@
 import { Eye, FileText, Globe } from "lucide-react-native"
 import { Pressable, View } from "react-native"
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import type { TransferNote } from "@/lib/notes/transfer"
 import { TransferCheckbox } from "./TransferCheckbox"
 
@@ -19,6 +20,7 @@ export function TransferNoteRow({
   onToggleSelection: () => void
   onPreview: () => void
 }) {
+  const { t } = useI18n()
   const remote = note.source === "remote"
   const NoteIcon = remote ? Globe : FileText
   const noteLabel = [note.title, note.path].filter(Boolean).join(", ")
@@ -31,14 +33,18 @@ export function TransferNoteRow({
       }`}
     >
       <TransferCheckbox
-        label={`Select ${noteLabel}`}
+        label={t("transfer.selectNote", { label: noteLabel })}
         checked={checked}
         disabled={disabled}
         onPress={onToggleSelection}
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Preview ${noteLabel}${remote ? ", remote only" : ""}`}
+        accessibilityLabel={
+          remote
+            ? t("transfer.previewNoteRemote", { label: noteLabel })
+            : t("transfer.previewNote", { label: noteLabel })
+        }
         onPress={onPreview}
         className="min-h-10 min-w-0 flex-1 flex-row items-center gap-2 rounded-md pl-2 pr-3 hover:bg-muted/40"
       >

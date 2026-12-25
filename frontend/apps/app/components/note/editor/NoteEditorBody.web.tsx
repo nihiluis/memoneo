@@ -3,6 +3,7 @@ import { View } from "react-native"
 import { useColorScheme } from "@/hooks/useColorScheme"
 import type { MarkdownFormat } from "@/modules/markdown-editor"
 import { Alert } from "@/lib/alert"
+import { useI18n } from "@/lib/i18n"
 import type { PaletteName } from "@/lib/theme/palette"
 import { usePalette } from "@/lib/theme/usePalette"
 import { EDITOR_GUTTER } from "./editorGutter"
@@ -31,6 +32,7 @@ type Props = {
   onBodyChange: (body: string) => void
 }
 export function NoteEditorBody({ color = "blue", defaultBody, noteId, onBodyChange }: Props) {
+  const { t } = useI18n()
   const [body, setBody] = useState(normalizeNoteBody(defaultBody))
   const [formats, setFormats] = useState(NO_MARKDOWN_FORMATS)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -78,8 +80,8 @@ export function NoteEditorBody({ color = "blue", defaultBody, noteId, onBodyChan
     // Read the textarea, not `body`: this closure is from before transcribing.
     if (field.dataset.noteId !== dictatedNoteId) {
       Alert.alert(
-        "Dictation discarded",
-        "The note changed while the dictation was being transcribed."
+        t("editor.dictationDiscardedTitle"),
+        t("editor.dictationDiscardedMessage")
       )
       return
     }
@@ -100,10 +102,10 @@ export function NoteEditorBody({ color = "blue", defaultBody, noteId, onBodyChan
     <View className="flex-1">
       <textarea
         ref={input}
-        aria-label="Note body"
+        aria-label={t("editor.noteBody")}
         data-note-id={noteId}
         value={body}
-        placeholder="Start writing…"
+        placeholder={t("editor.startWriting")}
         onChange={event => {
           const text = normalizeNoteBody(event.target.value)
           setBody(text)

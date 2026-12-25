@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/reusables/Button"
 import { MText } from "@/components/reusables/MText"
 import { Alert } from "@/lib/alert"
+import { useI18n } from "@/lib/i18n"
 import type { PlannerEntry } from "@/lib/planner/items"
 import type { ItemDraft, PlannerChange } from "@/lib/planner/storage"
 
@@ -17,6 +18,7 @@ type PlannerItemEditorProps = {
 }
 
 export function PlannerItemEditor({ item, today, disabled, onCancel, onChange }: PlannerItemEditorProps) {
+  const { t } = useI18n()
   // A sync can change the item while it is being edited.
   const [original] = useState(item)
 
@@ -25,10 +27,10 @@ export function PlannerItemEditor({ item, today, disabled, onCancel, onChange }:
   }
 
   function confirmDelete() {
-    Alert.alert(`Delete “${item.title}”?`, "This can’t be undone.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("planner.deleteItemTitle", { title: item.title }), t("planner.deleteItemMessage"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Delete",
+        text: t("common.delete"),
         style: "destructive",
         onPress: () => onChange({ action: "delete", item }, { onSuccess: onCancel }),
       },
@@ -39,7 +41,7 @@ export function PlannerItemEditor({ item, today, disabled, onCancel, onChange }:
     <PlannerItemForm
       initial={original}
       today={today}
-      submitLabel="Save"
+      submitLabel={t("common.save")}
       disabled={disabled}
       onSubmit={save}
       onCancel={onCancel}
@@ -47,11 +49,11 @@ export function PlannerItemEditor({ item, today, disabled, onCancel, onChange }:
         <Button
           size="sm"
           variant="ghost"
-          accessibilityLabel={`Delete ${item.title}`}
+          accessibilityLabel={t("planner.deleteItemLabel", { title: item.title })}
           disabled={disabled}
           onPress={confirmDelete}
         >
-          <MText className="text-sm text-destructive">Delete</MText>
+          <MText className="text-sm text-destructive">{t("common.delete")}</MText>
         </Button>
       }
     />

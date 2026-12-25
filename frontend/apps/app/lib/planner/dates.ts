@@ -1,3 +1,5 @@
+import { getIntlLocale, t } from "@/lib/i18n"
+
 /** Calendar days are `YYYY-MM-DD` in local time, so a due date stays the same day in every time zone. */
 export function toDay(date: Date) {
   const pad = (value: number, length: number) => String(value).padStart(length, "0")
@@ -19,17 +21,17 @@ export function getNextMonday(day: string) {
   return addDays(day, (8 - parseDay(day).getDay()) % 7 || 7)
 }
 
-export function formatDueDate(day: string, today: string) {
-  if (day === today) return "Today"
-  if (day === addDays(today, 1)) return "Tomorrow"
-  if (day === addDays(today, -1)) return "Yesterday"
+export function formatDueDate(day: string, today: string, intlLocale: string | undefined = getIntlLocale()) {
+  if (day === today) return t("planner.today")
+  if (day === addDays(today, 1)) return t("planner.tomorrow")
+  if (day === addDays(today, -1)) return t("planner.yesterday")
 
   const date = parseDay(day)
   if (day > today && day < addDays(today, 7)) {
-    return date.toLocaleDateString(undefined, { weekday: "long" })
+    return date.toLocaleDateString(intlLocale, { weekday: "long" })
   }
   const sameYear = date.getFullYear() === parseDay(today).getFullYear()
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(intlLocale, {
     day: "numeric",
     month: "short",
     year: sameYear ? undefined : "numeric",
@@ -37,10 +39,15 @@ export function formatDueDate(day: string, today: string) {
 }
 
 /** Names the day of a completion for use after a verb, as in "Completed today". */
-export function formatCompletionDate(completedAt: string, today: string) {
+export function formatCompletionDate(
+  completedAt: string,
+  today: string,
+  intlLocale: string | undefined = getIntlLocale()
+) {
   const day = toDay(new Date(completedAt))
-  const date = formatDueDate(day, today)
-  return day === today || day === addDays(today, -1) ? date.toLowerCase() : date
+  if (day === today) return t("planner.todayInline")
+  if (day === addDays(today, -1)) return t("planner.yesterdayInline")
+  return formatDueDate(day, today, intlLocale)
 }
 
 /** Weeks of a month starting on Monday; days outside the month are `null`. */

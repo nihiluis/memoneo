@@ -9,6 +9,7 @@ import { dragItemAtom } from "@/components/drag/dragState"
 import { usePickUp } from "@/components/drag/usePickUp"
 import { toastAtom } from "@/components/ui/Toast"
 import { Alert } from "@/lib/alert"
+import { useI18n } from "@/lib/i18n"
 import { getDropDays, getLineTodoTitle } from "@/lib/planner/lineTodo"
 import { PLANNER_ITEMS_QUERY_KEY, PLANNER_SYNC_QUERY_KEY } from "@/lib/planner/query"
 import { addPlannerItem, savePlannerChange } from "@/lib/planner/storage"
@@ -31,6 +32,7 @@ type LinePlannerProps = {
 
 /** Puts a handle beside the current line of a note, to drag that line onto a day in the planner. */
 export function LinePlanner({ body, color, input, children }: LinePlannerProps) {
+  const { t } = useI18n()
   const [line, setLine] = useState<LineLayout & { offset: number } | null>(null)
   const [choosing, setChoosing] = useState<string | null>(null)
   const isHolding = useAtomValue(dragItemAtom)?.kind === "line"
@@ -50,9 +52,9 @@ export function LinePlanner({ body, color, input, children }: LinePlannerProps) 
     mutationFn: ({ title, day }: { title: string; day: string }) =>
       addPlannerItem({ type: "todo", title, dueDate: day }),
     onSuccess: (item, { day }) => {
-      const dayTitle = getDropDays(today).find(option => option.day === day)?.title.toLowerCase()
+      const dayTitle = getDropDays(today).find(option => option.day === day)?.inlineTitle
       setToast({
-        message: `Added to your planner for ${dayTitle ?? day}`,
+        message: t("editor.addedToPlannerToast", { day: dayTitle ?? day }),
         undo: async () => {
           await savePlannerChange({ action: "delete", item })
           await refresh()
@@ -60,7 +62,7 @@ export function LinePlanner({ body, color, input, children }: LinePlannerProps) 
       })
       return refresh()
     },
-    onError: error => Alert.alert("Couldn’t add the todo", String(error)),
+    onError: error => Alert.alert(t("editor.addTodoFailedTitle"), String(error)),
   })
 
   const { gesture, onLayout, wasDragged } = usePickUp({
@@ -140,7 +142,7 @@ export function LinePlanner({ body, color, input, children }: LinePlannerProps) 
           <GestureDetector gesture={gesture}>
             <View onLayout={onLayout}>
               <Pressable
-                accessibilityLabel="Plan this line"
+                accessibilityLabel={t("editor.planThisLine")}
                 accessibilityRole="button"
                 className="items-center justify-center rounded-lg hover:bg-zinc-500/15 focus:bg-zinc-500/15 web:cursor-grab"
                 onPress={() => {

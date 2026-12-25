@@ -1,5 +1,6 @@
 import { FolderPlus } from "lucide-react-native"
 
+import { useI18n } from "@/lib/i18n"
 import { DrawerAction } from "../DrawerAction"
 import { useCreateFolderDrawerMutation } from "./mutations"
 
@@ -8,6 +9,7 @@ type NewFolderDrawerActionProps = {
 }
 
 export function NewFolderDrawerAction({ folderId }: NewFolderDrawerActionProps) {
+  const { t } = useI18n()
   const createFolderMutation = useCreateFolderDrawerMutation()
 
   return (
@@ -15,7 +17,7 @@ export function NewFolderDrawerAction({ folderId }: NewFolderDrawerActionProps) 
       iconOnly
       disabled={createFolderMutation.isPending}
       icon={<FolderPlus size={18} color="#8b8b97" />}
-      label="New folder"
+      label={t("drawer.newFolder")}
       onPress={() => createFolderMutation.mutate(folderId)}
     />
   )

@@ -5,6 +5,7 @@ import { useCallback, useRef } from "react"
 import { Alert } from "@/lib/alert"
 
 import { authAtom, tokenAtom } from "@/lib/auth/state"
+import { t } from "@/lib/i18n"
 import { createLocalFolder, createLocalNote } from "@/lib/notes/local"
 import {
   NOTES_CACHE_QUERY_KEY,
@@ -40,7 +41,7 @@ export function useCreateNoteDrawerMutation() {
 
   return useMutation({
     mutationFn: async (folderId: string) =>
-      createLocalNote("Untitled", "", getFolderPathFromId(folderId)),
+      createLocalNote(t("common.untitled"), "", getFolderPathFromId(folderId)),
     onSuccess: async createdNote => {
       notesState.upsertNote(createdNote)
       setSelectedNoteId(createdNote.id)
@@ -53,7 +54,7 @@ export function useCreateNoteDrawerMutation() {
     },
     onError: error => {
       Alert.alert(
-        "Create note failed",
+        t("drawer.createNoteFailed"),
         error instanceof Error ? error.message : String(error)
       )
     },
@@ -93,7 +94,7 @@ export function useCreateFolderDrawerMutation() {
     },
     onError: error => {
       Alert.alert(
-        "Create folder failed",
+        t("drawer.createFolderFailed"),
         error instanceof Error ? error.message : String(error)
       )
     },
@@ -109,7 +110,7 @@ export function useSyncDrawerMutation() {
   const syncMutation = useMutation({
     mutationFn: async ({ action, selectedIds }: { action: SyncMutationKind; selectedIds?: ReadonlySet<string> }) => {
       if (!auth.isAuthenticated || !token) {
-        throw new Error("Sign in from Settings before syncing notes.")
+        throw new Error(t("sync.signInBeforeSync"))
       }
 
       const syncAuth = { token, userId: auth.user.id }
@@ -144,7 +145,7 @@ export function useSyncDrawerMutation() {
     },
     onError: error => {
       Alert.alert(
-        "Sync failed",
+        t("sync.syncFailed"),
         error instanceof Error ? error.message : String(error)
       )
     },

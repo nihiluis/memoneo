@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { Platform, StyleSheet, View } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { isFocusedRouteNotesHome } from "@/lib/navigation/isNotesHome"
 import { useNoteFoldersQuery } from "@/lib/notes/query"
 import {
@@ -38,6 +39,7 @@ type DrawerNoteTreeListProps = {
 function DrawerNoteTreeListComponent({
   onOpenNoteOptions,
 }: DrawerNoteTreeListProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const segments = useSegments()
   const { closeDrawer, drawerOpen } = useAppDrawer()
@@ -185,7 +187,7 @@ function DrawerNoteTreeListComponent({
   return (
     <View style={styles.flex}>
       {notes.length === 0 && !isLoading && (
-        <MText className="px-2 text-zinc-400">No notes found.</MText>
+        <MText className="px-2 text-zinc-400">{t("drawer.noNotesFound")}</MText>
       )}
       <FlashList
         ref={listRef}

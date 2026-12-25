@@ -2,6 +2,7 @@ import type { Note } from "@memoneo/shared"
 import { View } from "react-native"
 
 import { MText } from "@/components/reusables/MText"
+import { useI18n } from "@/lib/i18n"
 import { cn } from "@/lib/reusables/utils"
 
 type NoteDetailsTableProps = {
@@ -10,16 +11,21 @@ type NoteDetailsTableProps = {
 }
 
 export function NoteDetailsTable({ note, lastSync }: NoteDetailsTableProps) {
+  const { t, intlLocale } = useI18n()
+  const unknown = t("noteDetails.unknown")
   const rows = [
-    ["Created", formatDateTime(note.created_at)],
-    ["Modified", formatDateTime(note.updated_at)],
-    ["Last sync", lastSync ? formatDateTime(lastSync) : "Not synced"],
+    [t("noteDetails.created"), formatDateTime(note.created_at, intlLocale, unknown)],
+    [t("noteDetails.modified"), formatDateTime(note.updated_at, intlLocale, unknown)],
+    [
+      t("noteDetails.lastSync"),
+      lastSync ? formatDateTime(lastSync, intlLocale, unknown) : t("noteDetails.notSynced"),
+    ],
   ]
 
   return (
     <View
       role="table"
-      accessibilityLabel="Note details"
+      accessibilityLabel={t("noteDetails.tableLabel")}
       className="my-2 overflow-hidden rounded-md border border-zinc-700"
     >
       {rows.map(([label, value], index) => (
@@ -43,12 +49,16 @@ export function NoteDetailsTable({ note, lastSync }: NoteDetailsTableProps) {
   )
 }
 
-function formatDateTime(value: string | null | undefined) {
-  if (!value) return "Unknown"
+function formatDateTime(
+  value: string | null | undefined,
+  intlLocale: string | undefined,
+  unknownLabel: string
+) {
+  if (!value) return unknownLabel
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "Unknown"
+  if (Number.isNaN(date.getTime())) return unknownLabel
 
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(intlLocale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date)
