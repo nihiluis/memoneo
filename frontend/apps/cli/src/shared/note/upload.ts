@@ -2,17 +2,17 @@ import { Command } from "@oclif/core"
 import { SingleBar } from "cli-progress"
 import { Note, NoteFileData, NoteInput } from "./index.js"
 import { AuthResult } from "../../lib/auth.js"
-import { MarkdownFileInfo, md5HashText } from "../../lib/files.js"
+import { MarkdownFileInfo } from "../../lib/files.js"
 import { encryptText } from "../../lib/key.js"
 import { cliUx, generateUuid } from "../../lib/reexports.js"
 import { decodeBase64String, encodeBase64String } from "../base64.js"
 import { MemoneoConfig, MemoneoInternalConfig } from "../config.js"
-import { MemoneoFileCache } from "../fileCache.js"
-import { writeNoteToFile } from "./write.js"
+import { MemoneoFileCache, saveFileCache } from "../fileCache.js"
+import { createSyncDevice } from "./syncDevice.js"
 import { isValidFilename } from "./file.js"
 import { limitTitleLength } from "./noteTitle.js"
 import { promptConfirmation } from "../confirmation.js"
-import { MemoneoApiClient } from "@memoneo/shared"
+import { markFileUploaded, MemoneoApiClient } from "@memoneo/shared"
 
 interface UploadNewNotesConfig {
   mdFiles: MarkdownFileInfo[]
@@ -79,7 +79,7 @@ export async function uploadNewNotes({
 
     if (!isValidFilename(title)) {
       throw new Error(
-        `${title} has an invalid filename - can only have alphanumeric characters and spaces`
+        `${title} cannot be used as a file name. Remove these characters: \\ / : * ? " < > |`
       )
     }
 
@@ -133,6 +133,12 @@ export async function uploadNewNotes({
   cliUx.action.stop()
 
   const insertedNotes: Note[] = data
+  const device = createSyncDevice({
+    key,
+    config,
+    cache,
+    saveCache: () => saveFileCache(command, cache, { logMessage: false }),
+  })
   const noteFileData: NoteFileData[] = []
 
   const progress2 = new SingleBar({
@@ -153,15 +159,14 @@ export async function uploadNewNotes({
       )
     }
 
-    const decryptedBody = mdFile.text
-
     const fileData = {
-      title: note.title,
+      title: mdFile.fileName,
       path: mdFile.path,
       note_id: note.id,
     }
 
-    await writeNoteToFile(note, decryptedBody, config, fileData)
+    // Keeps text saved while the prompt or the upload was running.
+    await markFileUploaded(device, mdFile, note)
 
     noteFileData.push(fileData)
 
@@ -169,8 +174,7 @@ export async function uploadNewNotes({
       cache.trackedNoteIds.push(note.id)
     }
 
-    const noteCacheData = cache.getOrCreateNoteCacheData(note.id)
-    noteCacheData.lastMd5Hash = md5HashText(decryptedBody)
+    await device.rememberSynced(note, mdFile.text)
 
     progress2.increment()
   }

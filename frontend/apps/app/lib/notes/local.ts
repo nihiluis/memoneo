@@ -6,11 +6,13 @@ import {
   serializeMarkdownNote,
   type Note,
   type NoteFileData,
+  type NoteSyncDevice,
 } from "@memoneo/shared"
 import { Directory, File, Paths } from "expo-file-system"
 
+import { DEFAULT_NOTE_FILE_NAME, sanitizeFileSegment } from "./fileSegment"
+
 const NOTES_DIR_NAME = "notes"
-const DEFAULT_NOTE_FILE_NAME = "Untitled"
 
 export function getNotesDir() {
   return new Directory(Paths.document, NOTES_DIR_NAME)
@@ -62,7 +64,22 @@ export async function writeLocalNote(
   if (!file.exists) {
     file.create({ intermediates: true, overwrite: true })
   }
-  file.write(text)
+  // The asynchronous write() would report a save as done before it is.
+  file.writeSync(text)
+}
+
+/** Reads and writes synchronously, so the editor cannot save in between. */
+export const updateLocalFile: NoteSyncDevice["updateFile"] = async (
+  fileInfo,
+  update
+) => {
+  const file = fileInfo.uri
+    ? new File(fileInfo.uri)
+    : new File(ensureNotesDir(), fileInfo.path, `${fileInfo.fileName}.md`)
+  const updated = update(file.exists ? file.textSync() : undefined)
+  if (updated && file.exists) {
+    file.writeSync(updated.text)
+  }
 }
 
 export async function createLocalNote(title: string, body: string, path = "") {
@@ -230,13 +247,6 @@ function uniqueDirectoryName(parent: Directory, name: string) {
   }
 
   return next
-}
-
-function sanitizeFileSegment(value: string | null | undefined) {
-  return (value || DEFAULT_NOTE_FILE_NAME)
-    .replace(/[\\/:*?"<>|]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
 }
 
 function joinRelativePath(base: string, segment: string) {

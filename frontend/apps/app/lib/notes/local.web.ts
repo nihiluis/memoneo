@@ -6,13 +6,17 @@ import {
   type MarkdownFileInfo,
   type Note,
   type NoteFileData,
+  type NoteSyncDevice,
 } from "@memoneo/shared"
 import {
   clearRecords,
   deleteRecord,
   listRecords,
   putRecord,
+  updateRecord,
 } from "@/lib/web/database"
+
+import { sanitizeFileSegment as segment } from "./fileSegment"
 
 type StoredNote = {
   id: string
@@ -22,11 +26,6 @@ type StoredNote = {
   createdAt: number
   updatedAt: number
 }
-const segment = (value: string) =>
-  value
-    .replace(/[\\/:*?"<>|]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim() || "Untitled"
 const folderPath = (path: string) =>
   path.split("/").filter(Boolean).map(segment).join("/")
 const fileId = (path: string, title: string) =>
@@ -80,6 +79,21 @@ export async function writeLocalNote(
     updatedAt: Date.parse(note.updated_at) || Date.now(),
   })
 }
+export const updateLocalFile: NoteSyncDevice["updateFile"] = (file, update) =>
+  updateRecord<StoredNote>(
+    "notes",
+    file.uri ?? fileId(file.path, file.fileName),
+    stored => {
+      const updated = update(stored?.text)
+      if (!stored || !updated) return undefined
+      const { text, modifiedAt } = updated
+      return {
+        ...stored,
+        text,
+        updatedAt: (modifiedAt && Date.parse(modifiedAt)) || stored.updatedAt,
+      }
+    }
+  )
 export async function createLocalNote(title: string, body: string, path = "") {
   path = folderPath(path)
   const existing = new Set(

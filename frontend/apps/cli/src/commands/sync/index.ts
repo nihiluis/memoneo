@@ -6,6 +6,7 @@ import { uploadNewNotes } from "../../shared/note/upload.js"
 import loadPrerequisites from "../../shared/loadPrerequisites.js"
 import { downloadNotes, writeNewNotes } from "../../shared/note/download.js"
 import { syncNotes } from "../../shared/note/sync.js"
+import { createSyncDevice } from "../../shared/note/syncDevice.js"
 import { cliUx } from "../../lib/reexports.js"
 import { toError } from "../../shared/errors.js"
 
@@ -61,13 +62,31 @@ export default class Sync extends Command {
     const notes = await downloadNotes(downloadConfig)
     await saveFileCache(this, cache, { logMessage: false })
 
-    await writeNewNotes(notes, downloadConfig)
+    // Files whose note isn't tracked, for example after losing the cache, must
+    // be compared like any other instead of being replaced as new downloads.
+    const allMdFiles =
+      targetDirectory === config.baseDirectory
+        ? mdFiles
+        : await getAllMarkdownFiles(config.baseDirectory, config.baseDirectory)
+    const localNoteIds = allMdFiles.flatMap(file => file.metadata.id ?? [])
+    await writeNewNotes(notes, {
+      ...downloadConfig,
+      localNoteIds: [...cache.trackedNoteIds, ...localNoteIds],
+    })
     await saveFileCache(this, cache, { logMessage: false })
 
     await uploadNewNotes({ existingNotes: notes, mdFiles, ...downloadConfig })
     await saveFileCache(this, cache, { logMessage: false })
 
-    await syncNotes({ notes, mdFiles, ...downloadConfig })
+    const saveCache = () => saveFileCache(this, cache, { logMessage: false })
+    await syncNotes({
+      notes,
+      mdFiles,
+      cache,
+      command: this,
+      apiClient,
+      device: createSyncDevice({ key, config, cache, saveCache }),
+    })
     await saveFileCache(this, cache, { logMessage: true })
   }
 }

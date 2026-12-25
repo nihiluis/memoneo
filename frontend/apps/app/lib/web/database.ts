@@ -47,6 +47,42 @@ export function putRecord<T extends { id: string }>(
 ) {
   return databaseRequest(store, "readwrite", store => store.put(value))
 }
+/**
+ * Replaces a record with what `update` returns, in one transaction. Returning
+ * undefined keeps the record; throwing cancels the update and rejects.
+ */
+export async function updateRecord<T extends { id: string }>(
+  store: StoreName,
+  id: string,
+  update: (current: T | undefined) => T | undefined
+): Promise<void> {
+  const database = await openDatabase()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(store, "readwrite")
+      const request = transaction.objectStore(store).get(id)
+      let updateError: unknown
+      request.onsuccess = () => {
+        try {
+          const updated = update(request.result)
+          if (updated) transaction.objectStore(store).put(updated)
+        } catch (error) {
+          updateError = error
+          transaction.abort()
+        }
+      }
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () =>
+        reject(
+          updateError ??
+            transaction.error ??
+            new Error("Storage operation aborted.")
+        )
+    })
+  } finally {
+    database.close()
+  }
+}
 export function deleteRecord(store: StoreName, id: string) {
   return databaseRequest(store, "readwrite", store => store.delete(id))
 }

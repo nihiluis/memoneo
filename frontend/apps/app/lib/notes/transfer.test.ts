@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { MarkdownFileInfo, Note } from "@memoneo/shared"
 import { buildPathTree, flattenPathTree } from "./pathTree"
-import { getTransferNotes, transferId } from "./transfer"
+import { syncResult } from "./syncTypes"
+import { describeSyncResult, getTransferNotes, transferId } from "./transfer"
 
 const local = (id?: string): MarkdownFileInfo => ({
   fileName: id || "New",
@@ -89,4 +90,27 @@ it("uses the local body for linked notes and keeps remote preview data encrypted
     { id: "linked", source: "local", body: "local body" },
     { id: "missing", source: "remote", body: "encrypted body", bodyIv: "iv" },
   ])
+})
+
+describe("describeSyncResult", () => {
+  it("adds up both directions", () => {
+    expect(
+      describeSyncResult(
+        syncResult({ uploaded: 1, updatedRemote: 2, downloaded: 3, updatedLocal: 4 })
+      )
+    ).toBe("Completed: 3 uploaded, 7 downloaded.")
+  })
+  it("mentions skipped notes", () => {
+    expect(describeSyncResult(syncResult({ skipped: 1 }))).toContain(
+      "1 note was changed while it was syncing."
+    )
+  })
+  it("mentions conflicts", () => {
+    expect(describeSyncResult(syncResult({ conflicts: 1 }))).toContain(
+      "1 note was edited on two devices."
+    )
+    expect(describeSyncResult(syncResult({ conflicts: 2 }))).toContain(
+      "2 notes were edited on two devices."
+    )
+  })
 })

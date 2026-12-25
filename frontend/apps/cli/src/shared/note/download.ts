@@ -6,7 +6,8 @@ import { cliUx } from "../../lib/reexports.js"
 import { decodeBase64String } from "../base64.js"
 import { MemoneoConfig, MemoneoInternalConfig } from "../config.js"
 import { MemoneoFileCache } from "../fileCache.js"
-import { writeNoteToFile } from "./write.js"
+import { getFreeFileName } from "./file.js"
+import { noteFileExists, writeNoteToFile } from "./write.js"
 import { md5HashText } from "../../lib/files.js"
 import { SingleBar } from "cli-progress"
 import { promptConfirmation } from "../confirmation.js"
@@ -120,16 +121,19 @@ export async function writeNewNotes(
       continue
     }
 
-    await writeNoteToFile(note, decryptedBody, config, {
-      title: note.file?.title ?? note.title,
-      path: note.file?.path ?? config.defaultDirectory,
-    })
+    const path = note.file?.path ?? config.defaultDirectory
+    // Another note, or a file that was never uploaded, may have this name.
+    const title = await getFreeFileName(note.file?.title ?? note.title, name =>
+      noteFileExists(config, { title: name, path })
+    )
+    await writeNoteToFile(note, decryptedBody, config, { title, path })
     if (!cache.trackedNoteIds.includes(note.id)) {
       cache.trackedNoteIds.push(note.id)
     }
     cache.updateNoteCacheData(note.id, {
       lastMd5Hash: md5HashText(decryptedBody.trim()),
       lastSync: note.updated_at,
+      lastTitle: note.title,
     })
     progress.increment()
   }

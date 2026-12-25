@@ -30,6 +30,11 @@ type NoteUpdateInput struct {
 	Date     *string `json:"date,omitempty"`
 	Archived *bool   `json:"archived,omitempty"`
 	Version  *int    `json:"version,omitempty" validate:"omitempty,min=1" minimum:"1"`
+
+	// The version this update is based on. If the note has another version the
+	// update is rejected with 409; otherwise the server increments the version
+	// and ignores the version field.
+	ExpectedVersion *int `json:"expected_version,omitempty" validate:"omitempty,min=1" minimum:"1"`
 }
 
 type ArchiveInput struct {
@@ -113,6 +118,8 @@ func (input NoteUpdateInput) toUpdate() (notes.NoteUpdate, error) {
 		BodyIV:   input.BodyIV,
 		Archived: input.Archived,
 		Version:  input.Version,
+
+		ExpectedVersion: input.ExpectedVersion,
 	}
 	if input.Date != nil {
 		date, err := parseDate(*input.Date)

@@ -8,7 +8,11 @@ import { authAtom, tokenAtom } from "@/lib/auth/state"
 import { listTransferNotes } from "@/lib/notes/sync"
 import { buildPathTree, flattenPathTree } from "@/lib/notes/pathTree"
 import { toggleTransferSelection } from "@/lib/notes/transferSelection"
-import type { TransferAction, TransferNote } from "@/lib/notes/transfer"
+import {
+  describeSyncResult,
+  type TransferAction,
+  type TransferNote,
+} from "@/lib/notes/transfer"
 import { useSyncDrawerMutation } from "@/components/navigation/actions/mutations"
 import { MText } from "@/components/reusables/MText"
 import {
@@ -100,11 +104,7 @@ export default function TransferScreen() {
         action,
         selectedIds: all ? new Set(notes.map(note => note.id)) : selectedIds,
       })
-      setMessage(
-        `Completed: ${result.uploaded + result.updatedRemote} uploaded, ${
-          result.downloaded + result.updatedLocal
-        } downloaded.`
-      )
+      setMessage(describeSyncResult(result))
       setSelected(new Set())
     } catch {
       setMessage(
@@ -318,7 +318,7 @@ export default function TransferScreen() {
                 >
                   {isSyncing
                     ? `${labels[action]} in progress…`
-                    : "Local changes take priority."}
+                    : "Notes edited on two devices keep both versions."}
                 </MText>
               )}
               <View className="flex-row flex-wrap gap-2">

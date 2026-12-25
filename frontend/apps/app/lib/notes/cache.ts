@@ -7,6 +7,8 @@ export type LocalNoteCache = Record<
   {
     lastMd5Hash: string
     lastSync: string
+    /** Missing in entries saved before titles were tracked. */
+    lastTitle?: string
   }
 >
 

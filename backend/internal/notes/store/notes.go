@@ -9,6 +9,9 @@ import (
 	"github.com/uptrace/bun"
 )
 
+// ErrVersionConflict means the note no longer has the version an update expected.
+var ErrVersionConflict = errors.New("note version conflict")
+
 type Note struct {
 	bun.BaseModel `bun:"table:notes,alias:note"`
 
@@ -47,6 +50,10 @@ type NoteUpdate struct {
 	Date     *time.Time
 	Archived *bool
 	Version  *int
+
+	// ExpectedVersion makes the update conditional: it only applies while the
+	// note still has this version, and then increments it. Version is ignored.
+	ExpectedVersion *int
 }
 
 type Store struct {
@@ -109,7 +116,8 @@ func (store *Store) Upsert(ctx context.Context, userID string, notes []Note) ([]
 	return returning, err
 }
 
-// Update applies a partial update and returns nil if the user has no such note.
+// Update applies a partial update and returns nil if the user has no such note,
+// or ErrVersionConflict if the note is not at the expected version.
 func (store *Store) Update(ctx context.Context, userID string, id string, update NoteUpdate) (*Note, error) {
 	query := store.db.NewUpdate().
 		Model((*Note)(nil)).
@@ -133,18 +141,39 @@ func (store *Store) Update(ctx context.Context, userID string, id string, update
 	if update.Archived != nil {
 		query.Set("archived = ?", *update.Archived)
 	}
-	if update.Version != nil {
+	// The version check and the write are one statement, so concurrent updates
+	// expecting the same version cannot both succeed.
+	if update.ExpectedVersion != nil {
+		query.
+			Where("note.version = ?", *update.ExpectedVersion).
+			Set("version = note.version + 1")
+	} else if update.Version != nil {
 		query.Set("version = ?", *update.Version)
 	}
 
 	note := new(Note)
 	if err := query.Scan(ctx, note); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
+		if update.ExpectedVersion == nil {
 			return nil, nil
 		}
-		return nil, err
+		owned, err := store.owns(ctx, userID, id)
+		if err != nil || !owned {
+			return nil, err
+		}
+		return nil, ErrVersionConflict
 	}
 	return note, nil
+}
+
+func (store *Store) owns(ctx context.Context, userID string, id string) (bool, error) {
+	return store.db.NewSelect().
+		Model((*Note)(nil)).
+		Where("note.id = ?", id).
+		Where("note.user_id = ?", userID).
+		Exists(ctx)
 }
 
 func (store *Store) Archive(ctx context.Context, userID string, ids []string) ([]string, error) {
@@ -182,11 +211,7 @@ func (store *Store) Delete(ctx context.Context, userID string, ids []string) ([]
 
 // UpsertFile stores the file data of a note and returns nil if the user has no such note.
 func (store *Store) UpsertFile(ctx context.Context, userID string, file NoteFile) (*NoteFile, error) {
-	owned, err := store.db.NewSelect().
-		Model((*Note)(nil)).
-		Where("note.id = ?", file.NoteID).
-		Where("note.user_id = ?", userID).
-		Exists(ctx)
+	owned, err := store.owns(ctx, userID, file.NoteID)
 	if err != nil || !owned {
 		return nil, err
 	}
