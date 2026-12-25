@@ -1,6 +1,6 @@
 {
   "name": "@memoneo/cli",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "oclif example Hello World CLI",
   "author": "Alex Smith @nihiluis",
   "type": "module",
